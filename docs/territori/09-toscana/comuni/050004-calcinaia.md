@@ -2,7 +2,7 @@
 tipo: "comune"
 codice_regione: "09"
 codice_istat: "050004"
-ultima_revisione: "2026-10-23"
+ultima_revisione: "2026-10-24"
 ---
 
 # Calcinaia
@@ -41,6 +41,13 @@ CFR originario per livelli regionali; non trasferire l'autorevolezza a tutti i
 contenuti del dominio o dedurre assenza di avvisi da un elenco vuoto.
 
 ## Guida operativa
+
+CLN-046 verifica la prosecuzione sulla revisione 2: raccolta regolare e nuovi
+risultati ordinari riusciti, ma interpretazione ancora parziale. Nell'API del
+24 ottobre sono supportati 46 avvisi comunali su 289 e 60 documenti della
+piattaforma su 64. Separare gli avvisi non elaborati dopo la preview dal residuo
+OCR storico rinviato per `provider_scope_held`; il contratto superato non chiude
+l'osservazione né l'accettazione della fonte.
 
 CLN-036 chiude la diagnosi delle interpretazioni pendenti del 4 ottobre: 13 dei
 14 avvisi hanno ora una classificazione valida sull'ultima versione; resta una
@@ -223,6 +230,17 @@ attesi revisionati e i casi non eseguiti completati. Un recupero dell'acquisizio
 o un test sintetico positivo non chiude da solo quel report. Vedere CLN-005.
 
 ## Registro delle scoperte
+
+### CLN-046 — Progresso ordinario sulla revisione 2 e residuo da elaborare
+
+- **Data e ambito:** 2026-10-24, circa 13:20–13:23 UTC; development, PostgreSQL in sola lettura e API locale. Nessuna nuova consultazione dei siti delle fonti, esecuzione forzata o modifica dei controlli.
+- **Raccolta:** revisione 2 municipale attiva; ultimo controllo completo alle 12:48 UTC, cadenza 3600 secondi. Piattaforma completa alle 13:14 UTC, cadenza 600 secondi. Entrambe senza errori consecutivi.
+- **Progresso dopo la regressione superata del 23 ottobre:** 46 classificazioni, 32 tentativi OCR e due estrazioni municipali riusciti; due classificazioni e due estrazioni della piattaforma riuscite. Un tentativo di linking rifiutato termina nel job riuscito con risultato `unresolved` / `output_invalid`: non è un collegamento verificato.
+- **Vista API paginata:** 289 avvisi municipali, 46 `supported` e 243 `not_processed`; le ulteriori 14 pagine di elenco sono conteggiate separatamente. Piattaforma: 64 documenti, 60 `supported`, uno `partial`, due `failed`, uno `not_processed`. Ogni fonte è letta su una propria vista salvata. Questi conteggi non hanno la finestra temporale dell'audit del 4 ottobre e non ne misurano direttamente la variazione.
+- **Residuo operativo:** 80 job OCR `queued` e uno `retry_wait`, non archiviati, tutti creati nel settembre 2026 e rinviati con `provider_scope_held`. Non sono nuovi fallimenti dell'estrazione sulla revisione 2. La preview non interpretata di CLN-044 e i documenti visibili non elaborati restano distinti dal conteggio dei job.
+- **Confronti:** 112 ricevute della piattaforma nelle ultime 24 ore; la presenza delle ricevute non dimostra corroborazione.
+- **Conseguenza e prossima verifica:** raccolta e nuove elaborazioni proseguono, ma osservazione della revisione 2, smaltimento del residuo e qualità dell'intero perimetro restano da verificare prima del task 31.5. Accettazione pending e controlli di pubblicazione conservati; nessuna nuova determinazione della validità delle misure di CLN-045.
+- **Evidenza:** registro privato `calcinaia-progress-20261024`, riepiloghi PostgreSQL e API; nessun nuovo confronto MCP.
 
 ### CLN-045 — Ordinanze di agosto e settembre senza revoca documentata
 

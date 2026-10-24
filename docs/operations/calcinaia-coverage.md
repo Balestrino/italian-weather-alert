@@ -84,6 +84,17 @@ private `quotation-diagnosis-20261022` e `carry-forward-20261022`.
 
 ## Lavoro successivo e prove richieste
 
+**Verifica di avanzamento — 24 ottobre 2026:** CLN-046 della
+[guida comunale](../territori/09-toscana/comuni/050004-calcinaia.md#cln-046--progresso-ordinario-sulla-revisione-2-e-residuo-da-elaborare)
+registra raccolta regolare sulla revisione 2 e nuove elaborazioni riuscite dopo
+la regressione superata. La vista API corrente contiene 46 avvisi municipali
+supportati su 289 (243 non elaborati), più 14 pagine di elenco separate;
+la piattaforma ha 60 documenti supportati su 64. Non è la finestra del 4 ottobre.
+Restano inoltre 81 job OCR storici non archiviati, rinviati per
+`provider_scope_held`, e un nuovo linking non risolto. Il controllo è in sola
+lettura e non conclude osservazione o accettazione; i dettagli restano privati
+in `calcinaia-progress-20261024`.
+
 1. **Interpretazioni pendenti — 31.2.** Conservare l'elenco esatto delle versioni
    e i tentativi falliti. Separare cambi di presentazione, citazioni inventate,
    contenuti OCR incompleti e input equivalenti. Applicare soltanto correzioni
