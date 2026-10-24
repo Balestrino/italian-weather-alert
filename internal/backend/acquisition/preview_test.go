@@ -104,6 +104,65 @@ func TestCalcinaiaPreviewTraversesConfiguredListingsAndRetainsOriginals(t *testi
 	}
 }
 
+func TestPreviewMatchesOrdinaryEvidenceWithoutAttachmentPolicy(t *testing.T) {
+	for _, tc := range []struct {
+		name, link, missing string
+		available           bool
+	}{
+		{name: "article only"},
+		{name: "same origin PDF", link: calcinaia + "/sites/default/files/ordinanza.pdf", available: true},
+		{name: "missing required PDF", link: calcinaia + "/sites/default/files/ordinanza.pdf", missing: "unavailable"},
+		{name: "forbidden external PDF", link: "https://unreviewed.example/ordinanza.pdf", missing: "forbidden"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			section, parent := calcinaia+"/tipi-di-notizia/notizie", calcinaia+"/novita/chiusura"
+			published := time.Date(2026, 10, 20, 0, 0, 0, 0, time.UTC)
+			listing := `<main id="configured"><div class="card-body"><span class="data">20 Ott 2026</span><a href="/novita/chiusura">Chiusura</a></div></main>`
+			article := `<main><h1>Chiusura</h1>`
+			if tc.link != "" {
+				article += `<a href="` + tc.link + `">Ordinanza</a>`
+			}
+			article += `</main>`
+			crawler := &fixtureCrawler{pages: map[string]Page{
+				section: {URL: section, HTML: []byte(listing), StatusCode: 200},
+				parent:  {URL: parent, HTML: []byte(article), StatusCode: 200},
+			}}
+			if tc.available {
+				crawler.pages[tc.link] = Page{URL: tc.link, HTML: []byte("synthetic PDF bytes"), MediaType: "application/pdf", StatusCode: 200}
+			}
+			reg := &fakeRegistry{version: registry.Version{Configuration: registry.Configuration{
+				AccessMethod: "crawl4ai", Sections: []string{section}, Policy: registry.Policy{CollectionPermitted: true, RetentionPermitted: true},
+				Discovery: registry.Discovery{DocumentPathPrefixes: []string{"/novita/"}, PaginationParameter: "page", MaxPagesPerSection: 2, MaxDocuments: 20, ListingContentMarkers: []string{"configured"}, ListingItemClass: "card-body", ListingDateClass: "data", ListingDateLayout: "02 Jan 2006", ListingDateLocale: "it", BootstrapDays: 30},
+			}}}
+			tracker := &fakeTracker{plan: RevisionPlan{Documents: []PlannedDocument{{URL: parent, PublicationDate: &published}}}}
+			retained := &stableRetention{}
+			now := published.Add(time.Hour)
+			engine := &Engine{Registry: reg, Retained: retained, Crawler: crawler, Tracking: tracker, Now: func() time.Time { return now }}
+			_, err := engine.Preview(context.Background(), "calcinaia", 1, "test")
+			if (err != nil) != (tc.missing != "") {
+				t.Fatalf("preview failure: %v", err)
+			}
+			if len(tracker.calls) != 0 || len(tracker.versions) != 0 || tracker.complete {
+				t.Fatal("preview changed scheduled tracking")
+			}
+			preview := retained.items[len(retained.items)-1]
+			outcome := engine.Check(context.Background(), "calcinaia", 1, now)
+			if outcome.Complete != (tc.missing == "") {
+				t.Fatalf("ordinary completeness differs: %#v", outcome)
+			}
+			ordinary := retained.items[len(retained.items)-1]
+			p, _ := json.Marshal(preview)
+			o, _ := json.Marshal(ordinary)
+			if string(p) != string(o) || string(preview.Metadata) != `{"source_publication_date":"2026-10-20"}` {
+				t.Fatalf("preview/ordinary evidence differs: %s / %s", p, o)
+			}
+			if tc.link != "" && (len(preview.Resources) != 2 || preview.Resources[1].Missing != tc.missing) {
+				t.Fatalf("required attachment state missing: %#v", preview.Resources)
+			}
+		})
+	}
+}
+
 func TestPreviewStopsAtConfiguredPageBound(t *testing.T) {
 	section := calcinaia + "/tipi-di-notizia/notizie"
 	reg := &fakeRegistry{version: registry.Version{Configuration: registry.Configuration{

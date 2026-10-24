@@ -4,6 +4,8 @@ Official Toscana warnings and municipal measures are distributed across regional
 
 ## What Changes
 
+- Align municipal preview and scheduled retention of listing dates and attachments; keep legacy metadata-poor preview duplicates from masking verified ordinary versions in public reads, without inference or rewriting retained history.
+
 - Suppress unchanged historical stage-failure emails while retaining unresolved incidents; consolidate aged unresolved/provider-deferred work into daily queue summaries with durable counts and retire only verified redundant jobs.
 
 - Add reviewed source-scoped local processing: article-body selection, embedded text for declared text-only PDFs and positive-only classification of recognized regional formats, retaining evidence and conservative model fallbacks.

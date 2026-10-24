@@ -44,7 +44,7 @@ func (s *Store) Document(ctx context.Context, query DocumentQuery) (DocumentResu
 		}
 		err = s.pool.QueryRow(ctx, `SELECT id FROM retained_versions WHERE id=$1 AND document_id=$2 AND first_acquired_at<=$3`, versionID, documentID, qt.KnownAt).Scan(&versionID)
 	} else {
-		err = s.pool.QueryRow(ctx, `SELECT v.id FROM retained_versions v JOIN retained_documents d ON d.id=v.document_id JOIN `+s.sourcesSQL()+` s ON s.id=d.source_id
+		err = s.pool.QueryRow(ctx, `SELECT `+selectedDocumentVersionSQL("v", "$2")+` FROM retained_versions v JOIN retained_documents d ON d.id=v.document_id JOIN `+s.sourcesSQL()+` s ON s.id=d.source_id
  WHERE v.document_id=$1 AND v.first_acquired_at<=$2 AND (`+s.visibilitySQL()+`) ORDER BY v.first_acquired_at DESC,v.id DESC LIMIT 1`, documentID, qt.KnownAt).Scan(&versionID)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {

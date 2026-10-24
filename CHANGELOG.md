@@ -4,6 +4,7 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-10-24 [Fixed] Align municipal preview dates and attachments with ordinary collection; restore matching verified ordinary versions in public reads, tested and adopted in development without new model calls (CLN-047).
 - 2026-10-24 [Changed] Record the read-only Calcinaia revision 2 progress check (CLN-046): healthy collection, successful new processing, partial API interpretation and deferred historical OCR; observation and acceptance remain pending.
 - 2026-10-23 [Changed] Record CLN-045: no revocation of the August/September 2026 Calcinaia weather ordinances exists in the albo or later notices; at the operator's decision their measures keep undetermined validity.
 - 2026-10-23 [Changed] Record the accepted review of the cfr-criticality acceptance; release readiness counts criticality and monitoring as accepted with limitations in development.

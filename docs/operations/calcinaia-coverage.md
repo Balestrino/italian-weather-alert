@@ -84,6 +84,22 @@ private `quotation-diagnosis-20261022` e `carry-forward-20261022`.
 
 ## Lavoro successivo e prove richieste
 
+**Correzione della preview e adozione — 24 ottobre 2026:** il seguito
+[CLN-047](../territori/09-toscana/comuni/050004-calcinaia.md#cln-047--preview-coerente-e-versioni-ordinarie-nuovamente-visibili)
+spiega che i 243 avvisi non elaborati di CLN-046 sono copie della vecchia preview,
+senza job. La preview ora conserva le stesse date e risorse del controllo
+ordinario; la selezione pubblica recupera solo corrispondenze esatte delle risorse
+verificate sotto la revisione attiva. Dopo test e replay in sola lettura,
+public/admin development presentano **61 avvisi supportati su 289**, con 228
+non elaborati e 14 pagine di elenco separate. Dei 21 casi prioritari, 15
+recuperano il risultato ordinario (12 recenti e tre più vecchi); sei rimangono
+pendenti perché nella preview manca un PDF della versione ordinaria. Gli altri
+222 sono storici fuori dalla finestra recente senza misure irrisolte osservate.
+API/MCP coincidono sui listener effettivi, con misure e confini storici verificati
+invariati. Nessuna chiamata al modello o rielaborazione; worker, dipendenze e
+controlli delle fonti conservati. Accettazione e validità delle misure restano
+pendenti nei propri perimetri. Evidenze private `preview-consistency-20261024`.
+
 **Verifica di avanzamento — 24 ottobre 2026:** CLN-046 della
 [guida comunale](../territori/09-toscana/comuni/050004-calcinaia.md#cln-046--progresso-ordinario-sulla-revisione-2-e-residuo-da-elaborare)
 registra raccolta regolare sulla revisione 2 e nuove elaborazioni riuscite dopo

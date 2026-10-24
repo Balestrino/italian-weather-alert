@@ -15,8 +15,10 @@ const municipalNoticeSQL = `NOT EXISTS(SELECT 1 FROM registry_configurations not
 // Source acceptance and interpretation progress answer different questions.
 // Summarize only latest visible primary documents at the requested boundary.
 func (s *Store) municipalInterpretation(ctx context.Context, sourceID string, qt QueryTime) (Dimension, error) {
-	rows, err := s.pool.Query(ctx, `SELECT v.id FROM retained_documents d
- JOIN LATERAL (SELECT * FROM retained_versions candidate WHERE candidate.document_id=d.id AND candidate.first_acquired_at<=$2 ORDER BY candidate.first_acquired_at DESC,candidate.id DESC LIMIT 1) v ON true
+	rows, err := s.pool.Query(ctx, `SELECT `+selectedDocumentVersionSQL("v", "$2")+` FROM retained_documents d
+ JOIN LATERAL (SELECT * FROM retained_versions candidate
+   WHERE candidate.document_id=d.id AND candidate.first_acquired_at<=$2
+   ORDER BY candidate.first_acquired_at DESC,candidate.id DESC LIMIT 1) v ON true
  JOIN `+s.sourcesSQL()+` s ON s.id=d.source_id
  WHERE s.id=$1 AND (`+s.visibilitySQL()+`) AND `+municipalNoticeSQL+` ORDER BY d.id`, sourceID, qt.KnownAt)
 	if err != nil {

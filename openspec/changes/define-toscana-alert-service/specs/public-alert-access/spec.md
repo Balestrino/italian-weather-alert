@@ -144,6 +144,16 @@ API/MCP SHALL distinguish source acceptance from interpretation progress over la
 - **WHEN** a visible municipal notice has no preceding structured measure and no supported interpretation
 - **THEN** the situation municipal summary reports incomplete interpretation, while document discovery/details retain the document and official link without inventing a measure or all-clear
 
+#### Scenario: A legacy preview omits only the listing date
+- **WHEN** a latest complete municipal version is known only from legacy `preview-` acquisitions, has empty metadata and no non-evaluation processing run, and an earlier complete version has identical issuer/resources with only a nonempty listing date added
+- **AND** a finalized `check-` acquisition under that preview revision verifies the earlier version within the query knowledge boundary
+- **THEN** default document detail, search and coverage select the actual ordinary version and its own interpretation consistently in API/MCP, without creating or copying interpretation results
+- **AND** explicit version queries and full version lists retain the preview unchanged
+
+#### Scenario: Preview evidence or interpretation differs
+- **WHEN** the preview changes original bytes, resources, required/missing states, issuer or other metadata, has an ordinary acquisition or non-evaluation processing run, or lacks a qualifying ordinary counterpart within the knowledge boundary
+- **THEN** it remains selected by normal chronology and its interpretation limitations remain visible
+
 ### Requirement: Concise deductions and separate source summaries
 The municipality situation API/MCP data SHALL expose municipality identity,
 `processed_data` and `source_summaries`. Processed data SHALL contain factual

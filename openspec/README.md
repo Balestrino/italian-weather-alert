@@ -37,7 +37,7 @@ The original checklists are a **30 September 2026 snapshot** of work tracked in 
 | [Application separation and public status frontend](changes/archive/2026-10-21-reorganize-application-surfaces/proposal.md) | 6 | 0 |
 | [Environment operations hardening](changes/harden-environment-operations/proposal.md) | 24 | 6 |
 | [Explicit workers and hierarchical CLI/admin territorial controls](changes/archive/2026-10-21-require-explicit-background-workers/proposal.md) | 16 | 0 |
-| [Toscana alert service](changes/define-toscana-alert-service/proposal.md) | 185 | 7 |
+| [Toscana alert service](changes/define-toscana-alert-service/proposal.md) | 189 | 7 |
 | [Admin dashboard](changes/archive/2026-10-21-modernize-admin-dashboard/proposal.md) | 21 | 0 |
 | [Territorial administration](changes/archive/2026-10-21-organize-admin-by-territory/proposal.md) | 20 | 0 |
 | [Automatic changelog](changes/archive/2026-10-21-automate-changelog/proposal.md) | 18 | 0 |

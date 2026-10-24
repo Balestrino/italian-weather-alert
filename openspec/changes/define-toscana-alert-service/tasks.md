@@ -941,3 +941,24 @@ fallback/embedding controls, startup, runtime readiness and the actual returned
 model from a synthetic worker-origin request. Existing queued deferrals and
 historical results remain preserved; the bounded observation produced no new
 ordinary durable call receipts. Detailed network/response evidence stays private.
+
+## 36. Municipal preview and ordinary version consistency — 24 October 2026
+
+- [x] 36.1 Use the ordinary municipal retention path in previews with or without an explicit attachment policy; preserve listing dates, required resources, permission failures and deterministic identities without scheduling interpretation or updating tracking.
+- [x] 36.2 Share conservative latest-version selection across document details, search and municipal coverage. A legacy preview-only, unprocessed, complete metadata-empty version may yield only to an earlier complete ordinary version of the same document with identical issuer/resources and only the missing listing date added, verified by a finalized check under the preview revision within the knowledge boundary. Keep changed evidence, processed previews, explicit version reads, full versions lists and source/publication gates intact.
+- [x] 36.3 Verify synthetic positive/negative cases, historical boundaries, read-only operation and shared API/MCP behavior, then replay retained Calcinaia data with priority for the 17 recent and four older unresolved notices, without new model calls. Record actual improvements and remaining failures in the territorial guide, coverage matrix and changelog; deployment and acceptance remain separately identified.
+- [x] 36.4 Adopt the verified preview/public-query correction on development public/admin with private image/environment rollback evidence; verify actual API/MCP counts, retained history and unchanged measures, source controls and worker/dependency identities. Do not trigger a new preview or reprocessing batch, change provider holds or activate production/public source acceptance.
+
+**36 verified — 24 October 2026:** synthetic preview/ordinary comparisons include
+implicit same-origin PDFs and missing/forbidden dependencies; PostgreSQL tests
+cover legacy duplicate selection, genuine revisions, metadata/issuer/resource
+differences, own preview processing, explicit versions and knowledge boundaries.
+Full Go tests, affected PostgreSQL integration, targeted race checks, vet and
+strict OpenSpec validation pass. Read-only retained-data replay and actual
+development API/MCP verify 61 supported municipal notices instead of 46, with
+228 pending out of 289. The priority set recovers 12 recent and three older
+notices; five recent and one older still differ by an omitted PDF. All 21
+priority details and paginated searches agree across transports, with historical
+boundaries and 21 current measures preserved. Only public/admin are replaced;
+worker, dependencies, source controls, acceptance and production remain unchanged.
+Private evidence: `preview-consistency-20261024`; public findings: CLN-047.

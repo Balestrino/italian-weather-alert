@@ -127,7 +127,7 @@ func (s *Store) searchDocuments(ctx context.Context, query SearchQuery) ([]Docum
 	if query.Kind == "attention" {
 		additionalScope = " AND s.product_id='municipal' AND " + municipalNoticeSQL
 	}
-	rows, err := s.pool.Query(ctx, `SELECT DISTINCT ON (d.id) v.id
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT ON (d.id) `+selectedDocumentVersionSQL("v", "$1")+`
  FROM retained_documents d JOIN retained_versions v ON v.document_id=d.id
  JOIN `+s.sourcesSQL()+` s ON s.id=d.source_id
  WHERE (`+s.visibilitySQL()+`) AND v.first_acquired_at<=$1 AND ($2='' OR s.id=$2)

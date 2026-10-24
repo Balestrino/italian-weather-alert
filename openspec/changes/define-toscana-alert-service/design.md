@@ -821,6 +821,32 @@ Reconcile a separate `processing_backlog` observation per queue after outstandin
 
 A bounded development retirement selects only jobs whose exact retained version and stage/resource has a later validated result. Originals, attempts, result history and accounting remain unchanged; uncovered jobs and provider holds remain pending. Retain selected identifiers, replacement checks, rollback configuration and actual adoption evidence privately.
 
+## Municipal preview consistency — 24 October 2026
+
+Municipal previews use `retainDocument` even when attachment policy is nil, so
+listing dates, same-origin required PDFs and permission failures match scheduled
+retention. Preview never updates tracking or schedules interpretation. Listing
+containers retain their separate acquisition path.
+
+Public default version selection maps a latest legacy `preview-`-only version only
+when it has no non-evaluation processing run at the knowledge boundary, is
+complete with empty metadata, and an earlier complete version of the same
+document has identical issuer and resource identities (including required,
+missing and source states). The older metadata must contain only a nonempty
+listing date, and a finalized `check-` acquisition under the preview's revision
+must establish that version under the active preview revision within the requested
+knowledge boundary. The selected identifier points directly to that matching
+ordinary version; an intervening different revision cannot become the default
+merely because the preview was filtered out. This is a
+selection of the actual ordinary version, not interpretation carry-forward
+between differing inputs. No interpretation, manifest, receipt or evidence is
+rewritten. Real text/resource changes, processed previews and unmatched previews
+remain selected normally. One shared predicate applies to document details,
+search and municipal quality; explicit version reads and version lists retain
+every historical preview. No current mutable tracker pointer is used for
+historical reads. Synthetic cases and read-only retained-data replay establish
+the bounded effect before any separately identified runtime adoption.
+
 ## Local primary providers — 11 October 2026
 
 Expose the existing Qwen/OCR endpoint, adapter and model settings through Compose.

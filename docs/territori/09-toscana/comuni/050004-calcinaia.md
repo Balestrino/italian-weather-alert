@@ -42,6 +42,19 @@ contenuti del dominio o dedurre assenza di avvisi da un elenco vuoto.
 
 ## Guida operativa
 
+CLN-047 corregge preview e selezione delle versioni in development. Le nuove
+preview conservano date d'elenco e PDF come i controlli ordinari. La ricerca,
+il dettaglio e la copertura scelgono la versione ordinaria verificata quando
+una copia tecnica della vecchia preview coincide nelle risorse e omette soltanto
+la data d'elenco. I risultati supportati passano da 46 a 61 su 289, senza nuove
+interpretazioni. Dei 21 avvisi prioritari, 15 hanno così un esito disponibile;
+sei restano non elaborati perché la preview omette un PDF presente nella
+versione ordinaria. Non considerarli equivalenti né attribuire questo residuo
+al modello prima di verificare il percorso completo delle risorse. Gli altri
+222 avvisi non elaborati sono storici fuori dalla finestra recente, senza misure
+irrisolte nel tracker osservato. Accettazione e validità delle misure restano
+distinte da questi conteggi.
+
 CLN-046 verifica la prosecuzione sulla revisione 2: raccolta regolare e nuovi
 risultati ordinari riusciti, ma interpretazione ancora parziale. Nell'API del
 24 ottobre sono supportati 46 avvisi comunali su 289 e 60 documenti della
@@ -230,6 +243,17 @@ attesi revisionati e i casi non eseguiti completati. Un recupero dell'acquisizio
 o un test sintetico positivo non chiude da solo quel report. Vedere CLN-005.
 
 ## Registro delle scoperte
+
+### CLN-047 — Preview coerente e versioni ordinarie nuovamente visibili
+
+- **Data e ambito:** 2026-10-24; fonte `calcinaia-municipal`, revisione 2, development. Diagnosi su PostgreSQL/API, test sintetici, replay in sola lettura e successiva adozione su public/admin; nessuna nuova consultazione dei siti delle fonti o chiamata al modello.
+- **Causa confermata:** tutti i 243 avvisi `not_processed` di CLN-046 sono versioni della preview del 23 ottobre prive di trigger, run e manifest. Il ramo senza policy esplicita degli allegati conservava solo l'HTML con metadati vuoti. I controlli ordinari riusavano versioni complete precedenti con data d'elenco, mentre l'API selezionava la preview in base alla prima acquisizione. Fra questi avvisi, 17 sono recenti e quattro più vecchi hanno misure irrisolte; 68 hanno una classificazione su versioni precedenti.
+- **Correzione:** preview e raccolta ordinaria usano lo stesso percorso di conservazione per data, PDF necessari, permessi e riferimenti mancanti. La preview non aggiorna il tracker né pianifica interpretazioni. La selezione pubblica risolve la sola copia legacy completa, senza metadati o elaborazioni proprie, verso la versione ordinaria con stesso emittente e risorse identiche e sola data d'elenco aggiunta, verificata da un'acquisizione finalizzata sotto la revisione attiva entro il confine di conoscenza. Le vere revisioni, le preview elaborate, i dettagli di versione espliciti e tutte le versioni storiche restano disponibili.
+- **Verifica sui dati conservati:** da 46 a 61 avvisi `supported` su 289; da 243 a 228 `not_processed`. Recuperati 12 dei 17 recenti e tre dei quattro più vecchi prioritari. Le 14 pagine di elenco rimangono separate dai conteggi degli avvisi. Dei 228 residui, 222 sono storici fuori dalla finestra recente senza misure irrisolte; gli altri sei omettono nella preview un PDF conservato dalla versione ordinaria e non superano il confronto delle risorse. Nessun risultato è stato copiato o prodotto dal modello.
+- **Storico e interfacce:** replay al 23 ottobre prima della preview e prima della successiva verifica ordinaria invariato; 20 misure storiche e 21 correnti invariate. API/MCP coincidono per ricerca paginata, misure, copertura e dettagli dei 21 avvisi prioritari, prima su trasporto isolato e poi sui listener development effettivi. Il replay usa connessioni PostgreSQL in sola lettura e viste in memoria; la verifica sui listener ordinari usa le loro viste salvate.
+- **Adozione:** sostituiti soltanto public/admin; worker e altre cinque dipendenze conservano le identità precedenti. Controlli di tutte le fonti invariati; readiness, separazione delle interfacce e verifiche dei segreti superate. Test Go completi, integrazione PostgreSQL acquisizione/query, race mirati, vet e specifiche rigorose superati.
+- **Limiti e prossima verifica:** i sei casi con PDF richiedono un confronto completo e delimitato delle risorse; non sono stati rielaborati o dichiarati supportati. Il residuo OCR storico, i rifiuti del modello, l'osservazione della revisione 2 e il task 31.5 restano separati. Produzione, accettazione e validità non determinabile di CLN-045 invariate.
+- **Evidenza:** registro privato `preview-consistency-20261024`, con replay, confronto effettivo API/MCP, identità dei container e configurazione di rollback. Task 36.1–36.4 del [servizio Toscana](../../../../openspec/changes/define-toscana-alert-service/tasks.md).
 
 ### CLN-046 — Progresso ordinario sulla revisione 2 e residuo da elaborare
 

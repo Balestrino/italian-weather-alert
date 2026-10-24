@@ -238,6 +238,11 @@ External attachments MAY be acquired under an explicit scope in the source revis
 - **WHEN** the notice announces closures but their duration is only in an unreadable attachment
 - **THEN** the notice and attachment link remain available and the closure duration is explicitly undetermined
 
+#### Scenario: A municipal preview has no explicit external attachment policy
+- **WHEN** a configured municipal preview discovers a listing date and same-origin linked PDF without an explicit attachment policy
+- **THEN** it uses the same document retention path, date metadata and required-resource checks as scheduled collection, without updating scheduled tracking or admitting interpretation jobs
+- **AND** identical preview/check evidence shares its deterministic acquisition identity rather than creating a metadata-poor preview version
+
 ### Requirement: Evidence-supported interpretation and visible failures
 Structured conclusions SHALL be supported by identifiable passages or explicit values in acquired sources. Unsupported or ambiguous fields SHALL remain undetermined. For a publicly enabled recognized source, a newly acquired document SHALL remain publicly discoverable through metadata and its official link even if interpretation fails. Access to a retained copy SHALL follow the separate service setting and per-source restrictions defined in public-alert-access. The service SHALL identify the failure and any affected preceding interpretation as potentially superseded by unprocessed information; it SHALL NOT silently replace supported values with guesses or present previous values as fully current. Source access/reuse constraints SHALL continue to apply.
 

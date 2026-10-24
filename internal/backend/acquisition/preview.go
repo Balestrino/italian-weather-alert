@@ -258,12 +258,9 @@ func (e *Engine) acquire(ctx context.Context, sourceID string, revision int, cfg
 		if err != nil {
 			return report, state, fmt.Errorf("crawl discovered document: %w", err)
 		}
-		var retained RetainedPage
-		if cfg.Attachments == nil {
-			retained, err = e.retain(ctx, sourceID, revision, item, page.HTML)
-		} else {
-			retained, err = e.retainDocument(ctx, sourceID, revision, PlannedDocument{URL: item, PublicationDate: discovered[item]}, page, report.ObservedAt, &state, cfg.Attachments, false)
-		}
+		// Preview and scheduled checks must retain the same evidence, including
+		// listing dates and same-origin PDFs when no external policy is declared.
+		retained, err := e.retainDocument(ctx, sourceID, revision, PlannedDocument{URL: item, PublicationDate: discovered[item]}, page, report.ObservedAt, &state, cfg.Attachments, false)
 		if err != nil {
 			if state.errorCode == "" {
 				state.errorCode = "retention_failed"
