@@ -1191,8 +1191,10 @@ func parse(raw string, content classification.Content, segmentOrdinal int) ([]Me
 	return measures, nil
 }
 
-// Merge combines independently evidence-validated window outputs. Exact
-// duplicate facts still reject the merge. Incompatible supported temporal
+// Merge combines independently evidence-validated window outputs. Duplicate
+// facts retain their distinct evidence. Unknown and known places remain
+// separate scopes: missing location is not a contradictory location.
+// Incompatible supported temporal
 // values are preserved as candidates under one conflict identity while only
 // the affected resolved field becomes indeterminate.
 func Merge(groups [][]Measure, content classification.Content, segmentCount int) ([]Measure, error) {
@@ -1201,7 +1203,6 @@ func Merge(groups [][]Measure, content classification.Content, segmentCount int)
 	}
 	var merged []Measure
 	byIdentity := map[string]int{}
-	placesByBase := map[string]map[string]bool{}
 	for _, group := range groups {
 		for _, rawCandidate := range group {
 			candidate := rawCandidate
@@ -1210,14 +1211,6 @@ func Merge(groups [][]Measure, content classification.Content, segmentCount int)
 			}
 			base := candidate.Kind + "\x00" + strings.ToLower(candidate.Subject)
 			place := pointerKey(candidate.Place)
-			if seen := placesByBase[base]; seen != nil {
-				if (place == "\x00" && len(seen) > 0 && !seen[place]) || (place != "\x00" && seen["\x00"]) {
-					return nil, ErrMergeConflict
-				}
-			} else {
-				placesByBase[base] = map[string]bool{}
-			}
-			placesByBase[base][place] = true
 			key := base + "\x00" + place
 			index, exists := byIdentity[key]
 			if !exists {

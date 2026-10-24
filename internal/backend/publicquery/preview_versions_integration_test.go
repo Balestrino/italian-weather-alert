@@ -92,7 +92,7 @@ func TestLegacyPreviewVersionSelection(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, tc := range []string{"duplicate", "intervening revision", "changed text", "missing attachment", "different required state", "different media", "different issuer", "other metadata", "empty ordinary date", "non-string ordinary date", "preview date", "processed preview", "ordinary preview receipt", "no check receipt", "future check receipt", "future preview processing", "preview only"} {
+	for _, tc := range []string{"duplicate", "intervening revision", "changed text", "missing attachment", "verified omitted PDF", "latest verified PDF", "observed PDF changed", "PDF verified before preview", "future PDF verification", "non-PDF omitted resource", "unavailable PDF", "changed original with PDF", "different required state", "different media", "different issuer", "other metadata", "empty ordinary date", "non-string ordinary date", "preview date", "processed preview", "ordinary preview receipt", "no check receipt", "future check receipt", "future preview processing", "preview only"} {
 		t.Run(tc, func(t *testing.T) {
 			url := "https://calcinaia.example/novita/" + strings.ReplaceAll(tc, " ", "-")
 			ordinary := documents.Acquisition{ID: "fixture-" + tc, SourceID: source, Configuration: 1, URL: url, Metadata: json.RawMessage(`{"source_publication_date":"2026-10-20"}`), Resources: []documents.Resource{{URL: url, Role: "original", Required: true, SourceID: source, Configuration: 1, MediaType: "text/html", Bytes: []byte(`<main>Concerto</main>`)}}}
@@ -100,6 +100,22 @@ func TestLegacyPreviewVersionSelection(t *testing.T) {
 			preview.ID, preview.Metadata = "preview-"+tc, json.RawMessage(`{}`)
 			preview.Resources = append([]documents.Resource(nil), ordinary.Resources...)
 			switch tc {
+			case "verified omitted PDF", "latest verified PDF", "observed PDF changed", "PDF verified before preview", "future PDF verification", "non-PDF omitted resource", "unavailable PDF", "changed original with PDF":
+				resource := documents.Resource{URL: "https://calcinaia.example/allegato.pdf", Role: "attachment", Required: true, SourceID: source, Configuration: 1, MediaType: "application/pdf", Bytes: []byte("synthetic PDF")}
+				if tc == "non-PDF omitted resource" {
+					resource.MediaType = "text/plain"
+				}
+				if tc == "unavailable PDF" {
+					resource.Missing, resource.Bytes = "unavailable", nil
+				}
+				if tc == "changed original with PDF" {
+					preview.Resources[0].Bytes = []byte(`<main>Chiusura diversa</main>`)
+				}
+				ordinary.Resources = append(ordinary.Resources, resource)
+				if tc == "observed PDF changed" {
+					resource.Bytes = []byte("different observed PDF")
+					preview.Resources = append(preview.Resources, resource)
+				}
 			case "different media":
 				preview.Resources[0].MediaType = "text/html; charset=utf-8"
 			case "different issuer":
@@ -133,6 +149,21 @@ func TestLegacyPreviewVersionSelection(t *testing.T) {
 				retain(intervening, ordinaryAt.Add(500*time.Millisecond))
 			}
 			p := retain(preview, previewAt)
+			latestPDF := old.ID
+			if tc == "latest verified PDF" {
+				other := ordinary
+				other.ID = "fixture-older-PDF-edition"
+				other.Resources = append([]documents.Resource(nil), ordinary.Resources...)
+				other.Resources[1].Bytes = []byte("PDF verified most recently")
+				v := retain(other, ordinaryAt.Add(-time.Second))
+				classify(v, ordinaryAt)
+				other.ID = "check-latest-PDF-edition"
+				if _, err := retained.Retain(ctx, other); err != nil {
+					t.Fatal(err)
+				}
+				exec(`UPDATE retained_acquisitions SET acquired_at=$2 WHERE id=$1`, other.ID, checkedAt.Add(500*time.Millisecond))
+				latestPDF = v.ID
+			}
 			if old.ID == p.ID {
 				t.Fatal("fixture needs distinct versions")
 			}
@@ -143,8 +174,11 @@ func TestLegacyPreviewVersionSelection(t *testing.T) {
 					t.Fatalf("ordinary verification failed: %v %#v", err, v)
 				}
 				at := checkedAt
-				if tc == "future check receipt" {
+				if tc == "future check receipt" || tc == "future PDF verification" {
 					at = resultAt.Add(time.Second)
+				}
+				if tc == "PDF verified before preview" {
+					at = ordinaryAt
 				}
 				exec(`UPDATE retained_acquisitions SET acquired_at=$2 WHERE id=$1`, ordinary.ID, at)
 			}
@@ -175,8 +209,11 @@ func TestLegacyPreviewVersionSelection(t *testing.T) {
 			defer tx.Rollback(ctx)
 			query.pool = tx
 			want := p.ID
-			if tc == "duplicate" || tc == "intervening revision" || tc == "future preview processing" {
+			if tc == "duplicate" || tc == "intervening revision" || tc == "future preview processing" || tc == "verified omitted PDF" {
 				want = old.ID
+			}
+			if tc == "latest verified PDF" {
+				want = latestPDF
 			}
 			detail, err := query.Document(ctx, DocumentQuery{DocumentID: stringID(old.DocumentID), IncludeVersions: true, QueryTime: qt})
 			if err != nil || detail.Document.VersionID != stringID(want) {
@@ -186,7 +223,7 @@ func TestLegacyPreviewVersionSelection(t *testing.T) {
 			if err != nil || explicit.Document.VersionID != stringID(p.ID) {
 				t.Fatal("explicit preview lost", err)
 			}
-			if tc != "preview only" && tc != "intervening revision" && len(detail.Versions) != 2 {
+			if tc != "preview only" && tc != "intervening revision" && tc != "latest verified PDF" && len(detail.Versions) != 2 {
 				t.Fatal("retained preview missing from history", len(detail.Versions))
 			}
 			search, err := query.Search(ctx, SearchQuery{Kind: "document", SourceID: source, QueryTime: qt})

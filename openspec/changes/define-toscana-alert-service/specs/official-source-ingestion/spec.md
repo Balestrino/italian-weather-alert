@@ -250,6 +250,11 @@ Structured conclusions SHALL be supported by identifiable passages or explicit v
 - **WHEN** a new official document is acquired but its measures cannot be established
 - **THEN** document metadata and the official link are available with an interpretation warning, no unsupported measures are asserted, and preceding affected states disclose the newer uninterpreted publication
 
+#### Scenario: Independently supported measures differ in place precision
+- **WHEN** validated windows contain the same action and subject with one unknown place and another literally supported place
+- **THEN** merging preserves the independently evidenced scopes and their temporal candidates without failing the entire document or inferring a place for the unknown scope
+- **AND** same-scope duplicate handling, temporal conflicts and rejection of unsupported evidence remain effective
+
 #### Scenario: An extraction response fails validation
 - **WHEN** a structured extraction response fails envelope, evidence or model-consistency validation
 - **THEN** the service privately preserves the request and verbatim response, attempt/window identity, finish reason and diagnostic code without credentials, retries or successful checkpoints; a capture failure stops the job with an explicit diagnostic-storage error

@@ -42,6 +42,18 @@ contenuti del dominio o dedurre assenza di avvisi da un elenco vuoto.
 
 ## Guida operativa
 
+CLN-048 completa il seguito dei sei casi prioritari con PDF. Una verifica
+completa successiva alla preview può ora fornire il PDF obbligatorio omesso,
+se originale, emittente, revisione e data d'elenco coincidono nei perimetri
+verificati. Il risultato ordinario resta quello effettivo, anche quando fallisce.
+L'ultimo errore di estrazione è stato rielaborato dopo la correzione del merge
+v30: un luogo ignoto e uno sostenuto dalle evidenze restano ambiti separati,
+senza assegnare un luogo per deduzione. In development risultano **68 avvisi
+supportati su 289** e 221 storici non elaborati; tutti i 21 casi prioritari hanno
+un esito disponibile. Restano relazioni irrisolte, soggetti ampi e incertezze di
+luogo/validità: il conteggio delle righe proiettate non certifica altrettanti
+provvedimenti distinti né chiude l'accettazione della fonte.
+
 CLN-047 corregge preview e selezione delle versioni in development. Le nuove
 preview conservano date d'elenco e PDF come i controlli ordinari. La ricerca,
 il dettaglio e la copertura scelgono la versione ordinaria verificata quando
@@ -243,6 +255,18 @@ attesi revisionati e i casi non eseguiti completati. Un recupero dell'acquisizio
 o un test sintetico positivo non chiude da solo quel report. Vedere CLN-005.
 
 ## Registro delle scoperte
+
+### CLN-048 — PDF verificati dopo la preview e merge degli ambiti incerti
+
+- **Data e ambito:** 2026-10-24, seguito richiesto dall'operatore su Calcinaia, revisione 2, development. Lettura delle risorse già conservate, correzioni software e due selezioni ordinarie della sola versione completa rimasta fallita; nessuna rielaborazione dell'intero storico.
+- **PDF e selezione:** i sei casi prioritari di CLN-047 hanno una verifica completa sotto revisione 2 successiva alla preview. Riletti con hash e dimensioni corrispondenti 12 originali/PDF. La selezione ammette la sola preview HTML priva di metadati/elaborazioni proprie quando un'acquisizione successiva, entro il confine di conoscenza, verifica l'identico originale e soltanto PDF obbligatori conservati della stessa fonte. Una risorsa osservata dalla preview non può cambiare o sparire. La verifica più recente prevale sulla prima creazione di una versione già conservata.
+- **Primo esito:** il replay in sola lettura recupera cinque risultati prioritari e un ulteriore storico; l'avviso del 20 agosto mostra il proprio fallimento ordinario. Da 61 supportati e 228 non elaborati si passa a 67 supportati, 221 non elaborati e un fallito, senza trasformare il fallimento in successo.
+- **Errore di estrazione:** il vecchio output riferiva una citazione di 4093 byte scartata dalla validazione. La prima rielaborazione delimitata con il corpo articolo della revisione 2 supera questa causa, ma termina in `extraction_merge_conflict`: il merge rifiuta misure dello stesso tipo/soggetto con luogo ignoto e luogo specifico, pur sostenute separatamente.
+- **Correzione e secondo esito:** il catalogo separato di estrazione v30 conserva entrambi gli ambiti e le loro evidenze/candidati temporali, lasciando il luogo ignoto non determinato. Prompt e modello restano quelli precedenti. La seconda selezione della stessa versione completa riesce; rilettura e nuova validazione confermano dieci righe estratte/proiettate. Sono evidenze con precisione diversa, non una certificazione di dieci provvedimenti distinti: soggetti ampi e ambiti sovrapposti restano limiti semantici da riesaminare.
+- **Interfacce e storico:** i listener development effettivi restituiscono 68 avvisi `supported` e 221 `not_processed` su 289; le 14 pagine di elenco restano separate. Tutti i 21 casi prioritari risultano supportati con le rispettive incertezze. API/MCP coincidono per ricerca paginata, dettagli, copertura e misure. Le 21 misure note prima della rielaborazione sono identiche al loro confine storico; le dieci nuove proiezioni compaiono solo alla conoscenza successiva.
+- **Verifica software:** test Go completi e vet; integrazione PostgreSQL e race su estrazione/query; verifiche negative per PDF cambiati, mancanti, opzionali, non PDF, verifiche troppo vecchie/future e selezione dell'ultima verifica. Il replay offline di sette finestre conservate su cinque casi restituisce le stesse misure del precedente v29; classificazione, linking, OCR e discovery storici sono evidenze riusate, non rieseguite per questo confronto. Non è una nuova prova completa del contratto con risposte fresche del modello.
+- **Adozione e contabilità:** public/admin e il singolo worker adottano v30; cinque altri container e tutti i controlli delle fonti restano invariati. Preservati gli hash dei 69 cataloghi precedenti e i due fallimenti di estrazione. Le due selezioni generano 22 chiamate locali attribuite: quattro classificazioni, otto finestre di estrazione e dieci linking; nessun nuovo OCR del PDF. I tre linking ambigui e una risposta di linking invalida restano `unresolved`, senza collegamenti inventati.
+- **Limiti e prossima verifica:** precisione degli ambiti e delle relazioni, validità non determinabile di CLN-045 e accettazione 31.5 restano aperte; i 221 avvisi storici non sono stati classificati d'ufficio. Nessuna accettazione, attivazione pubblica ordinaria o azione in produzione. Evidenze private `preview-pdf-recovery-20261024`; task 37.1–37.4 del [servizio Toscana](../../../../openspec/changes/define-toscana-alert-service/tasks.md).
 
 ### CLN-047 — Preview coerente e versioni ordinarie nuovamente visibili
 

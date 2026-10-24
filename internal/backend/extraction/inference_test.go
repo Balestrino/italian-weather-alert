@@ -56,7 +56,7 @@ func TestParseRejectsUnsupportedFieldsAndWrongPages(t *testing.T) {
 	}
 }
 
-func TestMergeCollapsesDuplicateAndRejectsPlaceConflictAndUnsupportedEvidence(t *testing.T) {
+func TestMergeCollapsesDuplicateKeepsUnknownPlaceAndRejectsUnsupportedEvidence(t *testing.T) {
 	url := "https://comune.example/ordinanza"
 	content := classification.Content{Complete: true, Sections: []classification.ContentSection{{ResourceURL: url, Text: "Dispone la chiusura del ponte fino alle 18 e dalle ore 10."}}}
 	base := Measure{Kind: "closure", Subject: "ponte", IndeterminateFields: []string{"place", "valid_from", "valid_until"}, Evidence: []Evidence{{Field: "kind", ResourceURL: url, Quote: "Dispone la chiusura", SegmentOrdinal: 1}, {Field: "subject", ResourceURL: url, Quote: "ponte", SegmentOrdinal: 1}}}
@@ -70,8 +70,28 @@ func TestMergeCollapsesDuplicateAndRejectsPlaceConflictAndUnsupportedEvidence(t 
 	located := base
 	located.Place = &place
 	located.Evidence = append(located.Evidence, Evidence{Field: "place", ResourceURL: url, Quote: place, SegmentOrdinal: 2})
-	if _, err := Merge([][]Measure{{base}, {located}}, content, 2); !errors.Is(err, ErrMergeConflict) {
-		t.Fatalf("conflicting measure identity accepted: %v", err)
+	for _, groups := range [][][]Measure{{{base}, {located}}, {{located}, {base}}} {
+		merged, err := Merge(groups, content, 2)
+		if err != nil || len(merged) != 2 {
+			t.Fatalf("unknown place rejected supported scopes: %#v %v", merged, err)
+		}
+		unknown, known := 0, 0
+		for _, m := range merged {
+			if m.Place == nil {
+				unknown++
+				if !slices.Contains(m.IndeterminateFields, "place") {
+					t.Fatal("unknown place lost its uncertainty")
+				}
+			} else {
+				known++
+				if *m.Place != place {
+					t.Fatal("place was inferred or changed")
+				}
+			}
+		}
+		if unknown != 1 || known != 1 {
+			t.Fatal("different scopes were conflated")
+		}
 	}
 	unsupported := base
 	unsupported.Evidence = append([]Evidence(nil), base.Evidence...)

@@ -843,11 +843,29 @@ between differing inputs. No interpretation, manifest, receipt or evidence is
 rewritten. Real text/resource changes, processed previews and unmatched previews
 remain selected normally. One shared predicate applies to document details,
 search and municipal quality; explicit version reads and version lists retain
-every historical preview. No current mutable tracker pointer is used for
+every historical preview. A legacy HTML-only preview may additionally resolve to
+an ordinary version with required same-source PDF attachments omitted by the
+preview, but only when a complete acquisition under the active revision verifies
+that exact original and those PDF resources after the preview and by the query
+boundary. It cannot omit or alter any resource actually observed by the preview.
+Prefer the most recent qualifying verification rather than the first creation
+time of a previously retained resource set. Ordinary failed interpretations stay
+failed; selected reprocessing is a separately audited operation. No current mutable tracker pointer is used for
 historical reads. Synthetic cases and read-only retained-data replay establish
 the bounded effect before any separately identified runtime adoption.
 
 ## Local primary providers — 11 October 2026
+
+The subsequent Calcinaia PDF recovery (24 October) registers extraction v30 with
+unchanged prompts and model policy. A validated measure with unknown place and
+another with the same action/subject and a supported literal place are distinct
+scopes, not a conflict that invalidates the whole document. Merge preserves both
+and each scope's evidence/temporal candidates; the unknown place remains unknown.
+It never attaches the other measure's place or reconciles their times by guessing.
+Exact same-scope duplicates and actual temporal conflicts retain their existing
+handling. Historical v29 catalogs/results are preserved. Synthetic/property and
+PostgreSQL checks precede replacing the one development worker and a second
+bounded ordinary canary on the same complete document version.
 
 Expose the existing Qwen/OCR endpoint, adapter and model settings through Compose.
 Recognize `local-openai-chat` as a primary independently of remote health and

@@ -962,3 +962,27 @@ priority details and paginated searches agree across transports, with historical
 boundaries and 21 current measures preserved. Only public/admin are replaced;
 worker, dependencies, source controls, acceptance and production remain unchanged.
 Private evidence: `preview-consistency-20261024`; public findings: CLN-047.
+
+## 37. Legacy preview PDF omissions — 24 October 2026
+
+- [x] 37.1 Extend ordinary-version selection for legacy HTML-only previews only when a complete finalized acquisition under the active revision verifies the identical original after the preview, with only additional required, retained same-source PDF attachments and the missing listing date. Prefer the latest qualifying verification; preserve changed/observed resources, incomplete evidence, own preview processing and knowledge boundaries.
+- [x] 37.2 Verify positive/negative resource and temporal cases on disposable PostgreSQL, then replay the six retained Calcinaia cases read-only through API/MCP, preserving actual ordinary failures rather than labelling every recovered version supported.
+- [x] 37.3 Diagnose and run a bounded ordinary reprocessing of the one remaining municipal extraction failure under the already verified revision 2, only after confirming exact selection and complete resources. Preserve failed runs, validate resulting measures/evidence/validity against retained originals and keep unresolved outcomes explicit. The first canary exposes a merge failure for unknown versus known place; correct that software defect by retaining independently evidenced scopes without inferring a place, register extraction v30 separately from v29, and verify synthetic/race/PostgreSQL behavior before a second exact-version canary.
+- [x] 37.4 Adopt the verified read correction on development public/admin and the separately verified v30 merge on the existing single worker; compare actual API/MCP, historical boundaries, source controls and unchanged dependency identities, and update territorial guidance, coverage and changelog with measured results. Keep provider holds, model routing and source acceptance separate.
+
+**37 verified — 24 October 2026:** twelve retained resources pass hash/size and
+PDF readback. Post-preview complete verification recovers five priority and one
+historical result while preserving one actual extraction failure. Two exact-version
+ordinary selections then expose and correct the unknown/known-place merge defect;
+v30 succeeds with ten independently evidenced rows and retained uncertainty.
+Full Go tests/vet, extraction/public-query PostgreSQL race checks and strict specs
+pass. Offline replay of seven retained windows from five cases preserves the prior
+v29 measures; historical classification/linking/OCR/discovery are attributed as
+reused, not fresh executions. Actual API/MCP verify 68 supported and 221 pending
+notices, all 21 priority details, unchanged pre-reprocessing history and additive
+new projections. Three ambiguous linking outcomes and one invalid response remain
+unresolved. The bounded work uses 22 local provider calls with no fresh OCR.
+Public/admin and one worker are replaced, five dependencies/source controls and
+69 historical configuration hashes preserved. Full semantic scope/relationship
+review and source acceptance remain open. Private evidence:
+`preview-pdf-recovery-20261024`; public record: CLN-048.

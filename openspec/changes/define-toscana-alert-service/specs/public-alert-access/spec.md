@@ -151,8 +151,14 @@ API/MCP SHALL distinguish source acceptance from interpretation progress over la
 - **AND** explicit version queries and full version lists retain the preview unchanged
 
 #### Scenario: Preview evidence or interpretation differs
-- **WHEN** the preview changes original bytes, resources, required/missing states, issuer or other metadata, has an ordinary acquisition or non-evaluation processing run, or lacks a qualifying ordinary counterpart within the knowledge boundary
+- **WHEN** the preview changes original bytes, observed resources, required/missing states, issuer or other metadata, has an ordinary acquisition or non-evaluation processing run, or lacks a qualifying ordinary counterpart within the knowledge boundary (including the subsequent complete verification required for omitted PDFs)
 - **THEN** it remains selected by normal chronology and its interpretation limitations remain visible
+
+#### Scenario: An HTML-only preview omitted a subsequently verified required PDF
+- **WHEN** a complete legacy preview contains only its HTML original, omits listing metadata and has no own ordinary processing or acquisition
+- **AND** a complete finalized acquisition under the active preview revision, recorded after the preview and within the query boundary, verifies an earlier version with the identical issuer/original and only the listing date and additional required retained same-source PDF attachments
+- **THEN** default reads select the actual version from the latest qualifying verification, expose its own interpretation including failures, and preserve explicit preview/history access
+- **AND** a PDF verification before the preview, after the query boundary, incomplete or missing resources, different original bytes, optional/non-PDF extra resources or changed resources observed by the preview do not qualify
 
 ### Requirement: Concise deductions and separate source summaries
 The municipality situation API/MCP data SHALL expose municipality identity,

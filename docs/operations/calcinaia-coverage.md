@@ -84,6 +84,21 @@ private `quotation-diagnosis-20261022` e `carry-forward-20261022`.
 
 ## Lavoro successivo e prove richieste
 
+**Seguito PDF e interpretazione — 24 ottobre 2026:**
+[CLN-048](../territori/09-toscana/comuni/050004-calcinaia.md#cln-048--pdf-verificati-dopo-la-preview-e-merge-degli-ambiti-incerti)
+verifica le risorse complete dei sei casi prioritari e ammette soltanto una
+verifica successiva alla preview per recuperare i PDF obbligatori omessi.
+Il risultato fallito rimasto viene preservato, diagnosticato e rielaborato in
+modo delimitato: v30 corregge il rifiuto del documento dovuto a luogo ignoto
+accanto a luogo specifico, conservando gli ambiti senza deduzioni. Ora API/MCP
+development concordano su **68 supportati e 221 storici non elaborati su 289**;
+tutti i 21 casi prioritari hanno un esito disponibile. Sono conservati quattro
+linking irrisolti, soggetti ampi e incertezze di luogo/validità. La prova offline
+su sette finestre conservate mantiene i risultati precedenti; lo storico prima
+della rielaborazione è invariato. Il worker resta singolo, i controlli delle fonti
+sono preservati e l'accettazione rimane pending. Evidenze private
+`preview-pdf-recovery-20261024`.
+
 **Correzione della preview e adozione — 24 ottobre 2026:** il seguito
 [CLN-047](../territori/09-toscana/comuni/050004-calcinaia.md#cln-047--preview-coerente-e-versioni-ordinarie-nuovamente-visibili)
 spiega che i 243 avvisi non elaborati di CLN-046 sono copie della vecchia preview,
