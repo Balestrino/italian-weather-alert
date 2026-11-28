@@ -15,6 +15,7 @@ import urllib.request
 from environment_config import (APPLICATIONS, CORE, ROOT, PROJECTS, DIGEST,
                                 Environment, EnvironmentError, docker_json,
                                 inspect_boundaries, listener_origin)
+from image_pins import PinError, validate_pins
 
 
 def validate_config(environment: Environment, config: dict) -> None:
@@ -40,6 +41,36 @@ def validate_config(environment: Environment, config: dict) -> None:
             raise EnvironmentError('Named volume differs from the selected project namespace.')
 
 
+def validate_topology(config: dict) -> None:
+    """The crawler reaches only its callers; administration only its ingress."""
+    members: dict[str, set[str]] = {}
+    for name, service in config['services'].items():
+        for network in service.get('networks') or {}:
+            members.setdefault(network, set()).add(name)
+    for network in ('backend', 'crawl'):
+        if not config.get('networks', {}).get(network, {}).get('internal'):
+            raise EnvironmentError(f'The {network} network must be internal.')
+    if 'crawl4ai' in members.get('backend', set()) or set(config['services']['crawl4ai'].get('networks') or {}) != {'crawl', 'crawl_egress'}:
+        raise EnvironmentError('The crawler must join only its crawl and egress networks, never the data network.')
+    crawler = config['services']['crawl4ai']
+    if crawler.get('cap_drop') != ['ALL'] or 'no-new-privileges:true' not in (crawler.get('security_opt') or []) or not 0 < int(crawler.get('pids_limit') or 0) <= 512:
+        raise EnvironmentError('The crawler must drop all capabilities, forbid new privileges and bound its processes.')
+    if str((crawler.get('environment') or {}).get('CRAWL4AI_ALLOW_INTERNAL_URLS', 'false')).lower() == 'true':
+        raise EnvironmentError('The crawler must keep refusing internal addresses; do not allow internal URLs.')
+    if not members.get('crawl', set()) <= {'public', 'admin', 'worker', 'crawl4ai'}:
+        raise EnvironmentError('Only the crawler and its callers may join the crawl network.')
+    for name in ('postgres', 'rustfs'):
+        if set(config['services'][name].get('networks') or {}) != {'backend'}:
+            raise EnvironmentError(f'{name} must join only the data network.')
+    admin = config['services']['admin']
+    if members.get('admin_ingress') != {'admin'} or 'listeners' in (admin.get('networks') or {}):
+        raise EnvironmentError('Only the administrative service may join its ingress network, and it must not join the public listener network.')
+    host = admin.get('environment', {}).get('IWA_LISTEN', '').rsplit(':', 1)[0]
+    aliases = {network: settings.get('aliases') or [] for network, settings in (admin.get('networks') or {}).items() if settings}
+    if not host or host not in aliases.get('admin_ingress', []) or any(host in names for network, names in aliases.items() if network != 'admin_ingress'):
+        raise EnvironmentError('The administrative listener must bind to an alias that exists only on its ingress network.')
+
+
 def validate_background_selection(environment: Environment, config: dict) -> None:
     """Resolve profiles without starting services or requiring provider keys."""
     production = environment.name == 'production'
@@ -62,11 +93,16 @@ def validate_background_selection(environment: Environment, config: dict) -> Non
 
 
 def templates() -> None:
+    try:
+        validate_pins(ROOT)
+    except PinError as error:
+        raise EnvironmentError(str(error)) from error
     configs = {}
     for name in PROJECTS:
         environment = Environment(name, example=True)
         config = environment.config(all_services=True)
         validate_config(environment, config)
+        validate_topology(config)
         validate_background_selection(environment, config)
         configs[name] = config
     production = Environment('production', example=True)
@@ -88,7 +124,7 @@ def templates() -> None:
     core_memory = sum(int(configs['production']['services'][s]['mem_limit']) for s in CORE)
     if core_memory > 4 * 1024**3:
         raise EnvironmentError('Production core memory ceilings exceed the template budget.')
-    print('PASS: example topology, isolated paths/volumes/ports, restart policies, opt-in workers, image-only staging/production and production ceilings.')
+    print('PASS: pinned images and actions, example topology, crawler and administrative network isolation, isolated paths/volumes/ports, restart policies, opt-in workers, image-only staging/production and production ceilings.')
     print('Production example is prepared with no default active services; its image placeholder is not deployment-ready. Host recovery and capacity are not verified by this check.')
 
 
@@ -141,6 +177,52 @@ def check_secret_files(config: dict, running: set[str], containers: list[dict] =
                 raise EnvironmentError(f'{role} cannot read a mounted secret as its configured container user; repair that file\'s permissions or ACL (value withheld).')
 
 
+CONNECT = 'import socket,sys; socket.create_connection((sys.argv[1], int(sys.argv[2])), 3).close()'
+RESOLVE = 'import socket,sys; socket.gethostbyname(sys.argv[1])'
+
+
+def probe(container: str, *command: str) -> bool:
+    """Run a read-only probe inside a container; True when it succeeds."""
+    try:
+        return subprocess.run(['docker', 'exec', container, *command], capture_output=True, timeout=30).returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
+
+
+def check_isolation(config: dict, containers: list[dict]) -> None:
+    """Probe, without changing anything, what the crawler and neighbours can reach."""
+    running = {}
+    for container in containers:
+        labels = container['Config'].get('Labels') or {}
+        if container['State']['Running'] and labels.get('com.docker.compose.oneoff', 'false').lower() != 'true':
+            running[labels.get('com.docker.compose.service')] = container
+    crawler, admin, public = running.get('crawl4ai'), running.get('admin'), running.get('public')
+    if crawler:
+        # A control that must succeed proves the probe itself works in this image.
+        if not probe(crawler['Id'], 'python3', '-c', RESOLVE, 'crawl4ai'):
+            raise EnvironmentError('The crawler isolation probe could not run; isolation is unverified.')
+        for name in ('postgres', 'rustfs'):
+            if probe(crawler['Id'], 'python3', '-c', RESOLVE, name):
+                raise EnvironmentError(f'The crawler can resolve {name}; recreate the stack to adopt the isolated networks.')
+    if not admin:
+        return
+    port = config['services']['admin']['environment']['IWA_LISTEN'].rsplit(':', 1)[1]
+    ingress = config['networks']['admin_ingress']['name']
+    addresses = [settings['IPAddress'] for network, settings in (admin['NetworkSettings'].get('Networks') or {}).items()
+                 if network != ingress and settings.get('IPAddress')]
+    # Controls that must succeed prove each connection probe works in its image.
+    if crawler and public and not probe(crawler['Id'], 'python3', '-c', CONNECT, 'public', '8080'):
+        raise EnvironmentError('The crawler connection probe could not run; administrative isolation is unverified.')
+    if public and crawler and not probe(public['Id'], 'nc', '-z', '-w', '3', 'crawl4ai', '11235'):
+        raise EnvironmentError('The listener connection probe could not run; administrative isolation is unverified.')
+    for address in addresses:
+        if crawler and probe(crawler['Id'], 'python3', '-c', CONNECT, address, port):
+            raise EnvironmentError('The crawler can connect to the administrative listener; recreate the stack to adopt its ingress network.')
+        if public and probe(public['Id'], 'nc', '-z', '-w', '3', address, port):
+            raise EnvironmentError('A neighbouring container can reach the administrative listener; recreate the stack to adopt its ingress network.')
+    print('Isolation: the crawler resolves neither data service and no neighbouring container reaches the administrative listener.')
+
+
 def check_runtime(environment: Environment, config: dict) -> None:
     containers = environment.containers()
     if environment.name == 'production' and not containers:
@@ -149,6 +231,7 @@ def check_runtime(environment: Environment, config: dict) -> None:
     running = inspect_boundaries(environment, config, containers)
     check_secret_files(config, running, containers)
     check_http(config)
+    check_isolation(config, containers)
     revision = 'unavailable (archive download)'
     result = subprocess.run(['git', '-C', str(environment.root), 'rev-parse', 'HEAD'], capture_output=True, text=True) if (environment.root / '.git').exists() else None
     if result and result.returncode == 0:

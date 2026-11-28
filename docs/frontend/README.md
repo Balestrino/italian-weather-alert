@@ -24,17 +24,42 @@ Open `http://127.0.0.1:8082/`. The page remains usable when that backend is offl
 | --- | --- | --- |
 | `IWA_PUBLIC_BACKEND_URL` | `http://127.0.0.1:8080` | Public backend HTTP(S) origin, without credentials, path, query or fragment |
 | `IWA_FRONTEND_LISTEN` | `127.0.0.1:8082` | Frontend listener |
+| `IWA_FRONTEND_CACHE_SECONDS` | `15` | How long one backend read is reused for all visitors (1–300) |
+| `IWA_FRONTEND_PAGE_READS_PER_MINUTE` | `40` | Backend reads allowed per minute for later coverage pages (1–600) |
 
 The frontend requires no IWA database, storage, crawler or provider secrets. It
 only reads fixed public endpoints, does not follow redirects and does not proxy
 visitor-selected URLs. Page reads have a five-second total deadline, each HTTP
 request a four-second timeout and each successful response a 2 MiB size limit.
 
-All coverage reads share the frontend server's upstream IP budget. The backend
-keeps enforcing its existing anonymous limits; the page reports rate limiting
-explicitly. The initial frontend has no cache, so refreshing or opening a page
-performs another coverage read. Limits and caching should be evaluated before a
-high-traffic rollout.
+## Bounded backend reads
+
+All coverage reads share the frontend server's upstream IP budget, so the
+frontend keeps the number of backend reads independent of the number of
+visitors:
+
+- Backend availability and the first coverage page are each read at most once
+  per `IWA_FRONTEND_CACHE_SECONDS`. Visitors arriving together share one read.
+  A failed read is kept for the same interval, as a failure, and then retried;
+  it is never replaced by an earlier success.
+- A later page is read only for a cursor this frontend issued in a page it
+  rendered. It is read once and then served from memory, because a later page
+  is a snapshot of a saved view. The frontend remembers up to 256 cursors for
+  30 minutes; any other cursor shows "Pagina scaduta. Riparti dalla prima
+  pagina." without a backend read.
+- Later-page reads are limited to `IWA_FRONTEND_PAGE_READS_PER_MINUTE`. Beyond
+  it, later pages report temporary limitation while the first page stays
+  available.
+
+The page shows when the displayed read was made, not when the page was
+rendered. The worst case is `2 × 60 / interval + page rate` backend reads per
+minute: 48 with the defaults, of which only the coverage reads count against
+the public listener's default allowance of 120. Keep the sum below that
+allowance when changing either setting. The cache lives in one process and is
+empty after a restart. Responses to visitors stay `Cache-Control: no-store`.
+
+The frontend does not identify or throttle individual visitors; it sees its
+reverse proxy, not the visitor. Per-visitor throttling belongs to that proxy.
 
 The frontend's `/health/live` and `/health/ready` describe its own process.
 Backend readiness is reported separately on the page. A backend-process failure
@@ -83,4 +108,8 @@ go build -o bin/iwa-frontend ./cmd/iwa-frontend
 Synthetic tests verify delayed sources alongside healthy service availability,
 escaping, separate timestamps, empty versus failed reads, expired cursors,
 rate limits, oversized/malformed responses, backend outage, cancellation,
-redirect rejection, cursor preservation and private-route isolation.
+redirect rejection, cursor preservation and private-route isolation. They also
+verify that concurrent visitors share one availability and one coverage read,
+that only issued cursors reach the backend, that the later-page rate leaves the
+first page available and that a failure is neither shown as success nor retried
+inside its interval.

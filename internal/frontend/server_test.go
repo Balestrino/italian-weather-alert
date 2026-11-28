@@ -135,6 +135,10 @@ func TestCursorIsPreservedAndQueriesCannotChooseBackend(t *testing.T) {
 			fmt.Fprint(w, `{"status":"ready"}`)
 			return
 		}
+		if r.URL.Path == "/v1/sources/coverage" && len(r.URL.Query()) == 0 {
+			fmt.Fprint(w, `{"data":[],"meta":{"served_at":"2026-10-01T12:00:00Z","next_cursor":"opaque+token/&=","limitations":[]}}`)
+			return
+		}
 		if r.URL.Path != "/v1/sources/coverage" || r.URL.Query().Get("cursor") != "opaque+token/&=" || len(r.URL.Query()) != 1 {
 			t.Errorf("query changed: %s", r.URL)
 		}
@@ -145,7 +149,13 @@ func TestCursorIsPreservedAndQueriesCannotChooseBackend(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The cursor is forwarded unchanged once the first page has issued it.
 	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	if !strings.Contains(w.Body.String(), `/?cursor=opaque%2Btoken%2F%26%3D`) {
+		t.Fatal("first page did not link the next cursor")
+	}
+	w = httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", "/?cursor=opaque%2Btoken%2F%26%3D", nil))
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "successiva alla prima") {
 		t.Fatal("cursor navigation unavailable")
@@ -157,8 +167,8 @@ func TestCursorIsPreservedAndQueriesCannotChooseBackend(t *testing.T) {
 			t.Errorf("unexpected query accepted: %s", path)
 		}
 	}
-	if reads != 2 {
-		t.Fatal("invalid queries reached backend")
+	if reads != 3 {
+		t.Fatalf("invalid queries reached backend: %d reads", reads)
 	}
 }
 

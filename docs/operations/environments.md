@@ -98,6 +98,29 @@ The example image remains a placeholder until an approved release is published. 
 
 The `production` profile selects the five core services; `production-worker` and `application-backup` are separate. Profiles control selection: explicitly targeting a service can activate its profile. They do not replace deployment approval. Use the complete [production deployment and rollback procedure](releases.md) after host readiness passes. Keep the application backup worker disabled while off-host PBS protects the whole VM.
 
+## Network isolation
+
+Each project keeps its services on separate networks:
+
+| Network | Internal | Members | Purpose |
+| --- | --- | --- | --- |
+| `backend` | yes | public, admin, worker, backup, postgres, rustfs | Database and object store |
+| `crawl` | yes | public, admin, worker, crawl4ai | Calls to the crawler |
+| `crawl_egress` | no | crawl4ai | Crawler access to source sites |
+| `listeners` | no | public, and the optional frontend project | Public listener |
+| `admin_ingress` | no | admin | Administrative port mapping and outbound source fetches |
+| `inference_egress`, `backup_egress` | no | worker; backup | Provider and backup destinations |
+
+Crawl4AI drives a browser over pages it does not control, so it shares a network only with its callers. It cannot resolve or reach PostgreSQL or RustFS. The public listener joins `crawl` only because readiness reports the crawler.
+
+The administrative interface has no authentication: its network position is its access boundary. In containers it listens only on `admin_ingress`, through the alias `admin-ingress`, so the loopback port mapping is the only way in. No other container can connect to it, whatever Host header it sends. Its own container health check presents a loopback authority. Native development keeps the loopback-only rule.
+
+Crawl4AI runs with all capabilities dropped, no privilege escalation and at most 512 processes. Each restriction was kept after a real crawl succeeded under it on 28 November 2026. A read-only root filesystem also passed the crawl, with memory-backed mounts for the paths the image writes, but is not applied: the crawler log has no rotation (about 90 MB after seven weeks in development) and would grow inside the container's memory ceiling.
+
+What the crawler can still reach: its callers on `crawl`, including the public listener, and whatever `crawl_egress` routes to. The image's own egress checks refuse internal and private addresses by default, verified with 0.9.3, and `compose.yaml` must not set `CRAWL4AI_ALLOW_INTERNAL_URLS`. Those checks constrain a hostile page, not a compromised crawler process, which could still reach the Docker host's own addresses and private networks. Closing that needs a filtering proxy or host firewall rules and is not part of this configuration.
+
+`python3 scripts/check-deployment-config.py` verifies the membership and the crawler restrictions in the Compose files. With `--environment <name> --runtime` it also probes a running installation without changing it: the crawler must not resolve the data services, and neither the crawler nor the public listener may connect to the administrative port. An installation created before these networks fails that probe until it is recreated; see [adopting the isolated networks](releases.md#adopt-the-isolated-networks-and-pinned-images).
+
 ## Background service selection
 
 A default development/staging `up` selects only public, admin, postgres, rustfs and crawl4ai. Processing is opt-in with `processing-worker`; backup is separately opt-in with `application-backup`. Production's default selects nothing, `production` selects those five core services, and its worker uses only `production-worker`. The development/staging profile cannot select the production worker.

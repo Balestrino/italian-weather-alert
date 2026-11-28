@@ -35,7 +35,7 @@ None.
 ## Impact
 
 - Compose: `compose.yaml` (networks `crawl` and `admin_ingress`, service membership, crawler restrictions, digests). The production and staging overlays inherit the topology. `deploy/compose.frontend.yaml` is unchanged and still joins the public listener network.
-- Code: `internal/frontend` and `cmd/iwa-frontend` (bounded reads, two optional settings); `internal/backend/config` only if the administrative listener needs help binding by name. No public API, MCP, schema or migration change.
+- Code: `internal/frontend` and `cmd/iwa-frontend` (bounded reads, two optional settings); `cmd/iwa` and `internal/backend/health` so the container health check reaches a listener bound by name. No public API, MCP, schema or migration change.
 - CI and repository: the three workflows (action pins, derived image pulls, image build), new `.github/dependabot.yml`, a new adoption helper and its tests, `scripts/deployment_checks.py`, `Dockerfile`.
 - Tests: the two integration helpers that start RustFS follow the upgraded tag.
 - Documentation: environment and release operations, frontend guide, contributor guidance, `CHANGELOG.md`, `openspec/README.md`.

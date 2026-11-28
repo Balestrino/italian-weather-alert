@@ -4,6 +4,11 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-11-28 [Changed] Make the status page reuse backend reads: availability and the first coverage page are read at most once per `IWA_FRONTEND_CACHE_SECONDS` (default 15), later pages only for cursors the frontend issued and within `IWA_FRONTEND_PAGE_READS_PER_MINUTE` (default 40); the page shows the time of the read it displays.
+- 2026-11-28 [Changed] Upgrade RustFS to 1.0.7 after an upgrade rehearsal from 1.0.0 kept every stored object identical; the upgrade is one-way, so its rollback is restoring the object volume. Crawl4AI stays at 0.9.3 until a host has room to rehearse 0.9.6; opt-in tests cover both rehearsals.
+- 2026-11-28 [Added] Add weekly grouped Dependabot proposals for Go modules, workflow actions and images, `scripts/adopt-update.py` to adopt one as a commit with its changelog entry, and a CI job that builds the application image.
+- 2026-11-28 [Security] Pin third-party images by digest and workflow actions by commit; the deployment check rejects an unpinned reference or a test image that differs from its pin, and `scripts/test-images.py` obtains the pinned images for integration tests.
+- 2026-11-28 [Security] Upgrade note: isolate Crawl4AI on its own network away from PostgreSQL and RustFS, bind the administrative listener to its own ingress network so no other container can reach it, and drop the crawler's capabilities; existing installations adopt this by recreating their containers, and the runtime check probes it without changing anything.
 - 2026-11-28 [Planned] Plan harden-runtime-and-supply-chain for the points left out of the 28 November security review: crawler and administrative network isolation, digest and commit pins, Dependabot proposals adopted with a changelog entry, rehearsed RustFS and Crawl4AI upgrades, and status-page reads independent of visitor count.
 - 2026-11-28 [Changed] Archive harden-public-surfaces and sync its service-hardening specification.
 - 2026-11-28 [Changed] Close harden-public-surfaces: an ordinary push to `main` succeeds under the ruleset that blocks deletion and force pushes, and the changelog gate accepts the plan and implementation commits.

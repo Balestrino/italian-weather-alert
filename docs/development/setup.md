@@ -73,7 +73,7 @@ For an evaluated local Qwen chat/image alternative, see [local LLM fallback](../
 ## 5. Test, update and manage development
 
 ```sh
-python3 -m unittest scripts/test_environment_operations.py
+python3 -m unittest scripts/test_environment_operations.py scripts/test_image_pins.py
 python3 scripts/check-deployment-config.py
 go test ./...
 go vet ./...

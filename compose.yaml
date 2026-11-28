@@ -8,7 +8,7 @@ x-app: &app
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
   secrets: [postgres_password, crawl_token]
-  networks: [backend, listeners]
+  networks: [backend, crawl, listeners]
   depends_on:
     postgres:
       condition: service_healthy
@@ -60,11 +60,17 @@ services:
       IWA_RUSTFS_SECRET_KEY_FILE: /run/secrets/rustfs_secret_key
       IWA_RUSTFS_BUCKET: iwa-originals
       IWA_ROLE: admin
-      IWA_LISTEN: 0.0.0.0:8081
+      # Bound to the ingress network only: no other container can reach the listener.
+      IWA_LISTEN: admin-ingress:8081
       IWA_CONTAINER_ADMIN: "true"
       IWA_ADMIN_TAILSCALE_ORIGIN: ${IWA_ADMIN_TAILSCALE_ORIGIN:-}
     # project-regional-version reads retained PDFs with Poppler, which needs a font cache.
     tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=64m"]
+    networks:
+      backend: {}
+      crawl: {}
+      admin_ingress:
+        aliases: [admin-ingress]
     ports: ["127.0.0.1:${IWA_ADMIN_PORT:-8081}:8081"]
   worker:
     <<: *app
@@ -114,7 +120,7 @@ services:
       IWA_PROVIDER_MAX_COOLDOWN_SECONDS: ${IWA_PROVIDER_MAX_COOLDOWN_SECONDS:-900}
       IWA_NOTIFICATIONS_CONFIG_FILE: /run/secrets/notifications_config
       IWA_ROLE: worker
-    networks: [backend, inference_egress]
+    networks: [backend, crawl, inference_egress]
     tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=320m"]
     healthcheck:
       disable: true
@@ -140,7 +146,7 @@ services:
     healthcheck:
       disable: true
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:3c5c8892d184f738f4fe282d14ddaa613a38f00f4189d2d94725ebe6f2909ddb
     restart: unless-stopped
     environment:
       POSTGRES_USER: iwa
@@ -155,7 +161,7 @@ services:
       timeout: 5s
       retries: 5
   rustfs:
-    image: rustfs/rustfs:1.0.0
+    image: rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
     restart: unless-stopped
     environment:
       RUSTFS_ACCESS_KEY_FILE: /run/secrets/rustfs_access_key
@@ -171,7 +177,7 @@ services:
       retries: 5
       start_period: 30s
   crawl4ai:
-    image: unclecode/crawl4ai:0.9.3
+    image: unclecode/crawl4ai:0.9.3@sha256:84751dab794259db05d5bd4e5c766a8041a65f0554326e4516e620abdf2fa18b
     restart: unless-stopped
     command:
       - bash
@@ -183,7 +189,13 @@ services:
       - source: crawl_token
         target: api_token
     shm_size: 1gb
-    networks: [backend, crawl_egress]
+    # Each restriction is kept because a real crawl succeeds under it. The root
+    # filesystem stays writable: the crawler log has no rotation.
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 512
+    # Shares a network only with its callers; the data network is out of reach.
+    networks: [crawl, crawl_egress]
     healthcheck:
       test: [CMD, curl, -fsS, -o, /dev/null, http://127.0.0.1:11235/health]
       interval: 30s
@@ -194,7 +206,10 @@ services:
 networks:
   backend:
     internal: true
+  crawl:
+    internal: true
   crawl_egress: {}
+  admin_ingress: {}
   inference_egress: {}
   backup_egress: {}
   listeners: {}

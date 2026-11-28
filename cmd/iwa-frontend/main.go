@@ -31,7 +31,12 @@ func run() bool {
 	if listen == "" {
 		listen = "127.0.0.1:8082"
 	}
-	handler, err := frontend.Handler(origin)
+	options, err := frontend.OptionsFromEnv(os.Getenv)
+	if err != nil {
+		slog.Error("frontend configuration invalid")
+		return false
+	}
+	handler, err := frontend.HandlerWithOptions(origin, options)
 	if err != nil {
 		slog.Error("frontend configuration invalid")
 		return false

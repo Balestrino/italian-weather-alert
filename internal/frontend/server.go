@@ -72,10 +72,16 @@ type page struct {
 type server struct {
 	origin string
 	client *http.Client
+	reads  *reads
 }
 
 // Handler accepts an operator-configured public origin, never a visitor URL.
 func Handler(origin string) (http.Handler, error) {
+	return HandlerWithOptions(origin, Options{})
+}
+
+// HandlerWithOptions also bounds how often the public backend is read.
+func HandlerWithOptions(origin string, options Options) (http.Handler, error) {
 	u, err := url.Parse(origin)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil ||
 		(u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
@@ -85,7 +91,7 @@ func Handler(origin string) (http.Handler, error) {
 	s := &server{origin: strings.TrimSuffix(u.String(), "/"), client: &http.Client{
 		Timeout:       4 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}}
+	}, reads: newReads(options)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.status)
 	mux.HandleFunc("GET /assets/status.css", func(w http.ResponseWriter, r *http.Request) {
@@ -112,26 +118,45 @@ func (s *server) status(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
-	observedAt := time.Now().UTC()
-	p := page{ObservedAt: &observedAt, Availability: "Non verificabile", LaterPage: query.Get("cursor") != ""}
-	var health struct {
-		Status string `json:"status"`
+	p := page{Availability: "Non verificabile", LaterPage: query.Get("cursor") != ""}
+	// Reads are shared between visitors for a short interval; the page shows
+	// when the displayed read was made, not when this page was rendered.
+	availability := s.reads.shared(ctx, "health", func(readCtx context.Context) outcome {
+		var health struct {
+			Status string `json:"status"`
+		}
+		code, err := s.read(readCtx, "/health/ready", &health)
+		return outcome{code: code, err: err, health: health.Status}
+	})
+	if !availability.at.IsZero() {
+		p.ObservedAt = &availability.at
 	}
-	code, err := s.read(ctx, "/health/ready", &health)
-	if code == http.StatusServiceUnavailable {
+	if availability.code == http.StatusServiceUnavailable {
 		p.Availability = "Non disponibile"
 	}
-	if err == nil && code == http.StatusOK && health.Status == "ready" {
+	if availability.err == nil && availability.code == http.StatusOK && availability.health == "ready" {
 		p.Availability = "Disponibile"
 	}
-	path := "/v1/sources/coverage"
-	if p.LaterPage {
-		path += "?" + url.Values{"cursor": {query.Get("cursor")}}.Encode()
+	coverageRead := func(path string) func(context.Context) outcome {
+		return func(readCtx context.Context) outcome {
+			var coverage coverageResponse
+			code, err := s.read(readCtx, path, &coverage)
+			return outcome{code: code, err: err, coverage: coverage}
+		}
 	}
-	var coverage coverageResponse
-	code, err = s.read(ctx, path, &coverage)
+	var result outcome
+	state := pageRead
+	if p.LaterPage {
+		result, state = s.reads.page(ctx, query.Get("cursor"), coverageRead("/v1/sources/coverage?"+url.Values{"cursor": {query.Get("cursor")}}.Encode()))
+	} else {
+		result = s.reads.shared(ctx, "first", coverageRead("/v1/sources/coverage"))
+	}
+	code, err, coverage := result.code, result.err, result.coverage
 	switch {
-	case code == http.StatusTooManyRequests:
+	case state == pageUnknown:
+		// Only cursors issued by this frontend are read; anything else restarts.
+		p.CoverageError = "Pagina scaduta. Riparti dalla prima pagina."
+	case state == pageLimited, code == http.StatusTooManyRequests:
 		p.CoverageError = "Accesso temporaneamente limitato. Riprova più tardi."
 	case code == http.StatusGone:
 		p.CoverageError = "Pagina scaduta. Riparti dalla prima pagina."

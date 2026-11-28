@@ -853,16 +853,13 @@ func run() bool {
 	}
 	checks := map[string]health.Check{"postgres": pool.Ping, "rustfs": health.HTTP(c.RustFSURL+"/health/ready", ""), "crawl4ai": health.HTTP(c.CrawlURL+"/health", c.CrawlToken)}
 	if len(os.Args) == 2 && os.Args[1] == "check" {
-		host, port, err := net.SplitHostPort(c.Listen)
+		endpoint, authority, err := selfProbe(c.Listen)
 		if err != nil {
 			return false
 		}
-		if host == "" || host == "0.0.0.0" || host == "::" {
-			host = "127.0.0.1"
-		}
 		probeCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
 		defer cancel()
-		return health.HTTP("http://"+net.JoinHostPort(host, port)+"/health/ready", "")(probeCtx) == nil
+		return health.HTTPAuthority(endpoint, "", authority)(probeCtx) == nil
 	}
 
 	ln, err := net.Listen("tcp", c.Listen)

@@ -128,6 +128,58 @@ All services now declare `unless-stopped`, but an already created container reta
 
 Reboot recovery needs an actual disposable-host rehearsal, then a separately scheduled current-host restart after the restore check. A nondisruptive runtime check does not prove a host reboot or a one-hour restore target.
 
+## Adopt the isolated networks and pinned images
+
+The crawler and administrative networks, the crawler restrictions and the image digests are part of the service definitions. An installation created earlier keeps its old networks and images until its containers are recreated; the nondisruptive runtime check reports this as a failed isolation probe. Adoption interrupts the listeners and collection for the time of the recreate and keeps volumes and secrets.
+
+Schedule it per environment, after confirming a recent backup and recording the current container images, networks and restart policies privately:
+
+```sh
+scripts/compose-env.sh staging up -d --no-build --pull never --wait --wait-timeout 180 postgres rustfs crawl4ai public admin
+python3 scripts/check-deployment-config.py --environment staging --runtime
+python3 scripts/smoke-compose.py staging
+```
+
+Recreate an activated worker separately with its own profile. Then confirm that the administrative interface answers on its published port and configured private origin, that the optional frontend still reaches the public listener, and that an ordinary collection succeeds. Rollback is the previous repository revision and the same recreate. Never use `down -v`.
+
+The first digest of each image is the version that was already in use, so adopting the pins changes no software version. PostgreSQL is the exception only when the local `postgres:16-alpine` tag is older or newer than the pinned build: the recreate then moves it to the pinned patch release.
+
+## Third-party service upgrades
+
+A new RustFS or Crawl4AI version is rehearsed on disposable resources before any installation adopts it. Both rehearsals are opt-in integration tests that need the images present locally.
+
+RustFS migrates its data when a newer release starts, so treat an upgrade as one-way: **the rollback is restoring the object volume from the backup taken before the rollout, not returning to the previous image.** Restore PostgreSQL and RustFS together from the same point.
+
+```sh
+docker pull rustfs/rustfs:<new>
+IWA_RUSTFS_UPGRADE_FROM=rustfs/rustfs:<current> IWA_RUSTFS_UPGRADE_TO=rustfs/rustfs:<new> \
+  go test -tags=integration ./internal/backend/documents -run TestRustFSUpgradeKeepsObjects -v
+```
+
+The test stores objects with the current version, starts the new version on the same volume and requires identical content, a new write and a read. After it passes, change the pin in `compose.yaml` and the tag named by the integration helpers together; the deployment check rejects a mismatch. Take a fresh backup before each environment's rollout, then verify a sample of retained originals referenced by the database.
+
+Crawl4AI keeps no state; its rollback is the previous pin. Its image is about 6 GB, so check free disk first: the old and new images coexist until the rollout ends.
+
+```sh
+docker pull unclecode/crawl4ai:<new>
+IWA_CRAWL4AI_IMAGE=unclecode/crawl4ai:<new> \
+  go test -tags=integration ./internal/backend/acquisition -run TestCrawl4AIContainerContract -v
+```
+
+The test starts the crawler with the restrictions from `compose.yaml`, serves a fixture page and calls the application's client. It allows internal addresses for the fixture only inside the test container. A rehearsal that cannot run leaves the pin unchanged.
+
+## Update proposals
+
+Dependabot proposes grouped updates every week for Go modules, workflow actions, the `Dockerfile` base images and the Compose service images; security updates arrive when an advisory is published. A proposal is never merged as it is. Its commit has no changelog entry, so its `changelog` job fails by design; the Go, Coverage, Security and image-build jobs are the signal to read.
+
+Adopt a proposal from a clean, up-to-date `main`:
+
+```sh
+python3 scripts/adopt-update.py <pull-request-number>
+```
+
+The command squashes the proposal into one commit with a dated changelog entry and does not push. Run the usual checks, push `main`, and Dependabot closes the proposal. Use `--kind Security` and `--summary` for an advisory. A RustFS or Crawl4AI image proposal is adopted only after the rehearsal above, and a new digest for a service image means a recreate in each environment.
+
 ## PBS backup and recovery target
 
 Protect the entire shared VM on a physically separate Proxmox Backup Server. Confirm that every VM disk holding all three projects' PostgreSQL/RustFS data, the Compose checkout, `.local` settings and secrets, and required host configuration is included. External reverse-proxy or tailnet configuration outside the VM needs its own recovery record. A host failure now stops development, staging and production together. Keep the application `backup` worker disabled while whole-VM PBS protection is the selected strategy.

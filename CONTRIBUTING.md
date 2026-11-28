@@ -35,6 +35,17 @@ go build ./cmd/...
 go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 ```
 
+Integration tests start disposable PostgreSQL and RustFS containers by tag and never pull. Obtain the images pinned in `compose.yaml` once, then run the suite:
+
+```sh
+python3 scripts/test-images.py
+go test -tags=integration -p 2 ./cmd/... ./internal/... ./api/...
+```
+
+Third-party images are pinned by digest and workflow actions by commit, with the readable version kept beside the pin. `python3 scripts/check-deployment-config.py` fails when a reference loses its pin or a test names a version different from the pinned one.
+
+Dependabot opens grouped update proposals weekly. Their `changelog` job fails by design, because the bot's commit has no entry; a maintainer adopts a proposal with `python3 scripts/adopt-update.py <number>`, which produces one commit with its entry. See [update proposals](docs/operations/releases.md#update-proposals).
+
 The [developer setup guide](docs/development/setup.md) explains installation, local configuration, and stack checks. Use synthetic fixtures for ordinary tests. Include real source material only when its provenance and reuse terms are recorded. Describe what changed, how you checked it, and any known gaps in your pull request.
 
 Changes intended for a deployed release are checked on the isolated staging stack described in [Environments](docs/operations/environments.md). Production uses only a manually approved image digest after the [release checks](docs/operations/releases.md); a passing pull request or staging test does not activate an alert source.

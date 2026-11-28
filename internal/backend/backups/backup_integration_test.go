@@ -132,7 +132,7 @@ func testObjects(t *testing.T) (*documents.S3, Config) {
 	if err = listener.Close(); err != nil {
 		t.Fatal(err)
 	}
-	run("run", "--pull=never", "-d", "--name", name, "-p", binding, "--volume", name+"-data:/data", "--mount", "type=bind,src="+filepath.Join(dir, "access")+",dst=/run/secrets/access,readonly", "--mount", "type=bind,src="+filepath.Join(dir, "secret")+",dst=/run/secrets/secret,readonly", "-e", "RUSTFS_ACCESS_KEY_FILE=/run/secrets/access", "-e", "RUSTFS_SECRET_KEY_FILE=/run/secrets/secret", "-e", "RUSTFS_CONSOLE_ENABLE=false", "rustfs/rustfs:1.0.0")
+	run("run", "--pull=never", "-d", "--name", name, "-p", binding, "--volume", name+"-data:/data", "--mount", "type=bind,src="+filepath.Join(dir, "access")+",dst=/run/secrets/access,readonly", "--mount", "type=bind,src="+filepath.Join(dir, "secret")+",dst=/run/secrets/secret,readonly", "-e", "RUSTFS_ACCESS_KEY_FILE=/run/secrets/access", "-e", "RUSTFS_SECRET_KEY_FILE=/run/secrets/secret", "-e", "RUSTFS_CONSOLE_ENABLE=false", "rustfs/rustfs:1.0.7")
 	t.Cleanup(func() {
 		_ = exec.Command("docker", "rm", "-fv", name).Run()
 		_ = exec.Command("docker", "volume", "rm", name+"-data").Run()

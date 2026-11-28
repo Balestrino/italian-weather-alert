@@ -11,11 +11,11 @@ jobs:
   changelog:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Test changelog recorder
-        run: python3 -m unittest scripts/test_changelog.py
+      - name: Test changelog recorder and update adoption
+        run: python3 -m unittest scripts/test_changelog.py scripts/test_adopt_update.py
       - name: Require changelog entry in each change commit
         env:
           CHANGELOG_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -23,8 +23,8 @@ jobs:
   go:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache-dependency-path: go.sum
@@ -37,4 +37,11 @@ jobs:
       - name: Validate deployment Compose examples
         run: python3 scripts/check-deployment-config.py
       - name: Test environment operations with synthetic fixtures
-        run: python3 -m unittest scripts/test_environment_operations.py
+        run: python3 -m unittest scripts/test_environment_operations.py scripts/test_image_pins.py
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Validates the Dockerfile and its pinned base images; nothing is published.
+      - name: Build application image
+        run: docker build --build-arg VCS_REF="$GITHUB_SHA" --tag iwa-app:ci .

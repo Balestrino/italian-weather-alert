@@ -17,7 +17,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from environment_config import (APPLICATIONS, CORE, Environment, EnvironmentError,
                                 inspect_boundaries, listener_origin, verify_staging_release)
-from deployment_checks import check_runtime, templates, validate_background_selection, validate_config
+from deployment_checks import check_isolation, check_runtime, templates, validate_background_selection, validate_config, validate_topology
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('smoke_compose', ROOT / 'scripts/smoke-compose.py')
@@ -318,6 +318,38 @@ class RuntimeTests(unittest.TestCase):
         self.assertNotIn(value.decode(), str(caught.exception))
         self.assertIn('value withheld', str(caught.exception))
 
+    def test_isolation_probe_detects_reachable_data_and_administration(self):
+        config = {'services': {'admin': {'environment': {'IWA_LISTEN': 'admin-ingress:8081'}}}, 'networks': {'admin_ingress': {'name': 'iwa-staging_admin_ingress'}}}
+        for index, container in enumerate(self.containers):
+            container['Id'] = container['Config']['Labels']['com.docker.compose.service']
+        admin = next(c for c in self.containers if c['Id'] == 'admin')
+        admin['NetworkSettings']['Networks'] = {'iwa-staging_admin_ingress': {'IPAddress': '10.0.0.2'}, 'iwa-staging_crawl': {'IPAddress': '10.0.1.2'}, 'iwa-staging_backend': {'IPAddress': '10.0.2.2'}}
+        controls = {('crawl4ai', 'crawl4ai'), ('crawl4ai', 'public', '8080'), ('public', 'crawl4ai', '11235')}
+
+        def outcome(reachable):
+            def run(container, *command):
+                target = tuple(a for a in command if a in ('crawl4ai', 'public', 'postgres', 'rustfs', '8080', '11235', '8081') or a.startswith('10.'))
+                return (container, *target) in controls | reachable
+            return run
+        with patch.object(sys.modules[check_isolation.__module__], 'probe', outcome(set())) as _:
+            check_isolation(config, self.containers)
+        cases = {
+            'resolve postgres': {('crawl4ai', 'postgres')},
+            'resolve rustfs': {('crawl4ai', 'rustfs')},
+            'crawler can connect': {('crawl4ai', '10.0.1.2', '8081')},
+            'neighbouring container': {('public', '10.0.2.2', '8081')},
+        }
+        for message, reachable in cases.items():
+            with self.subTest(message=message), patch.object(sys.modules[check_isolation.__module__], 'probe', outcome(reachable)):
+                with self.assertRaisesRegex(EnvironmentError, message):
+                    check_isolation(config, self.containers)
+        # The ingress address itself is never probed, and a broken probe is not a pass.
+        with patch.object(sys.modules[check_isolation.__module__], 'probe', outcome({('crawl4ai', '10.0.0.2', '8081')})):
+            check_isolation(config, self.containers)
+        with patch.object(sys.modules[check_isolation.__module__], 'probe', lambda *a: False):
+            with self.assertRaisesRegex(EnvironmentError, 'could not run'):
+                check_isolation(config, self.containers)
+
     def test_production_interruption_rejected_before_resolving_config(self):
         self.environment.name = 'production'
         with self.assertRaises(EnvironmentError):
@@ -362,6 +394,33 @@ class BackgroundSelectionTests(unittest.TestCase):
             for role in APPLICATIONS:
                 expected = 'iwa-app:synthetic-worker' if name == 'development' and role == 'worker' else original['services'][role]['image']
                 self.assertEqual(resolved['services'][role]['image'], expected)
+
+    def test_crawler_and_administrative_network_isolation(self):
+        if shutil.which('docker') is None:
+            self.skipTest('Docker Compose is needed for template parsing')
+        for name in ('development', 'staging', 'production'):
+            config = Environment(name, example=True).config(all_services=True)
+            validate_topology(config)
+            breaks = {
+                'data network': lambda c: c['services']['crawl4ai']['networks'].update(backend=None),
+                'crawl network': lambda c: c['services']['backup']['networks'].update(crawl=None),
+                'postgres must': lambda c: c['services']['postgres']['networks'].update(listeners=None),
+                'ingress network': lambda c: c['services']['public']['networks'].update(admin_ingress=None),
+                'public listener': lambda c: c['services']['admin']['networks'].update(listeners=None),
+                'bind to an alias': lambda c: c['services']['admin']['environment'].update(IWA_LISTEN='0.0.0.0:8081'),
+                'alias that exists only': lambda c: c['services']['admin']['networks'].update(backend={'aliases': ['admin-ingress']}),
+                'must be internal': lambda c: c['networks']['crawl'].update(internal=False),
+                'drop all capabilities': lambda c: c['services']['crawl4ai'].pop('cap_drop'),
+                'forbid new privileges': lambda c: c['services']['crawl4ai'].update(security_opt=[]),
+                'bound its processes': lambda c: c['services']['crawl4ai'].pop('pids_limit'),
+                'internal addresses': lambda c: c['services']['crawl4ai']['environment'].update(CRAWL4AI_ALLOW_INTERNAL_URLS='true'),
+            }
+            for message, change in breaks.items():
+                with self.subTest(environment=name, message=message):
+                    broken = copy.deepcopy(config)
+                    change(broken)
+                    with self.assertRaisesRegex(EnvironmentError, message):
+                        validate_topology(broken)
 
     def test_resolved_profiles_and_explicit_targets(self):
         if shutil.which('docker') is None:
