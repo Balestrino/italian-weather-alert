@@ -4,6 +4,7 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-11-28 [Security] Update Go to 1.27.4 and golang.org/x/net to 0.63.0 (with x/crypto, x/sync, x/sys, x/text) to fix reachable GO-2026-6859, GO-2026-6860 and GO-2026-6866; govulncheck reports no reachable vulnerabilities.
 - 2026-10-24 [Fixed] Recover subsequently verified PDFs omitted by legacy previews and preserve independently evidenced unknown/known place scopes in extraction v30; verified and adopted in development with bounded Calcinaia reprocessing (CLN-048).
 - 2026-10-24 [Fixed] Align municipal preview dates and attachments with ordinary collection; restore matching verified ordinary versions in public reads, tested and adopted in development without new model calls (CLN-047).
 - 2026-10-24 [Changed] Record the read-only Calcinaia revision 2 progress check (CLN-046): healthy collection, successful new processing, partial API interpretation and deferred historical OCR; observation and acceptance remain pending.
