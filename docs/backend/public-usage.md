@@ -50,7 +50,8 @@ For an exact cross-interface comparison, first call the API example and add its
 `meta.dataset_version` to the corresponding MCP `arguments`. MCP application
 failures set `isError=true` and retain the same structured error envelope as
 the API. Rate accounting is returned in `_meta["iwa.dev/rateLimit"]`; API and
-MCP requests consume the same per-IP budget.
+MCP requests consume the same per-IP budget (one per IPv4 address or IPv6 /64
+network).
 
 ## Consumer boundaries
 

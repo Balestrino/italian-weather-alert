@@ -319,6 +319,12 @@ certificati da questa verifica. Vedere [recupero provider](acquisition-recovery.
 
 Set both primary providers in the selected ignored `.local/<environment>.env`:
 
+A primary endpoint may use `http://` only with the `local-openai-chat` adapter
+shown here. Every other adapter receives the provider credential and must use
+HTTPS: a runtime configured otherwise refuses to start and names the endpoint
+setting, without printing its address or the credential. The embedding
+endpoint always requires HTTPS.
+
 ```dotenv
 IWA_QWEN_ADAPTER=local-openai-chat
 IWA_QWEN_ENDPOINT=http://local-server:8081/v1/chat/completions

@@ -31,6 +31,7 @@ func setup(t *testing.T) {
 	t.Setenv("IWA_PUBLIC_MAX_PAGE_SIZE", "")
 	t.Setenv("IWA_PUBLIC_TRUSTED_PROXIES", "")
 	t.Setenv("IWA_PUBLIC_VIEW_TTL_SECONDS", "")
+	t.Setenv("IWA_PUBLIC_VIEW_MAX_STORED", "")
 	t.Setenv("IWA_PUBLIC_CURSOR_KEY_FILE", cursorKey)
 	t.Setenv("IWA_PUBLIC_COPY_ACCESS_ENABLED", "")
 	t.Setenv("IWA_PUBLIC_BASE_URL", "")
@@ -39,7 +40,7 @@ func setup(t *testing.T) {
 func TestPublicAccessConfiguration(t *testing.T) {
 	setup(t)
 	c, err := Load()
-	if err != nil || c.PublicAllowance != 120 || c.PublicWindow.Seconds() != 60 || c.PublicMaxPageSize != 100 || len(c.PublicTrustedProxies) != 0 || c.PublicViewLifetime != 30*time.Minute || c.PublicCopyAccess {
+	if err != nil || c.PublicAllowance != 120 || c.PublicWindow.Seconds() != 60 || c.PublicMaxPageSize != 100 || len(c.PublicTrustedProxies) != 0 || c.PublicViewLifetime != 30*time.Minute || c.PublicViewMaxStored != 2000 || c.PublicCopyAccess {
 		t.Fatalf("unexpected defaults: %#v %v", c, err)
 	}
 	t.Setenv("IWA_PUBLIC_RATE_ALLOWANCE", "17")
@@ -47,8 +48,9 @@ func TestPublicAccessConfiguration(t *testing.T) {
 	t.Setenv("IWA_PUBLIC_MAX_PAGE_SIZE", "23")
 	t.Setenv("IWA_PUBLIC_TRUSTED_PROXIES", "10.0.0.0/8, 2001:db8::1")
 	t.Setenv("IWA_PUBLIC_VIEW_TTL_SECONDS", "900")
+	t.Setenv("IWA_PUBLIC_VIEW_MAX_STORED", "250")
 	c, err = Load()
-	if err != nil || c.PublicAllowance != 17 || c.PublicWindow.Seconds() != 31 || c.PublicMaxPageSize != 23 || len(c.PublicTrustedProxies) != 2 || c.PublicViewLifetime != 15*time.Minute {
+	if err != nil || c.PublicAllowance != 17 || c.PublicWindow.Seconds() != 31 || c.PublicMaxPageSize != 23 || len(c.PublicTrustedProxies) != 2 || c.PublicViewLifetime != 15*time.Minute || c.PublicViewMaxStored != 250 {
 		t.Fatalf("valid public limits rejected: %#v %v", c, err)
 	}
 	for key, value := range map[string]string{
@@ -57,6 +59,7 @@ func TestPublicAccessConfiguration(t *testing.T) {
 		"IWA_PUBLIC_MAX_PAGE_SIZE":       "1001",
 		"IWA_PUBLIC_TRUSTED_PROXIES":     "not-an-address",
 		"IWA_PUBLIC_VIEW_TTL_SECONDS":    "59",
+		"IWA_PUBLIC_VIEW_MAX_STORED":     "0",
 	} {
 		setup(t)
 		t.Setenv(key, value)

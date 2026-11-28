@@ -2,6 +2,8 @@
 
 IWA aims to make official regional weather and hydrogeological alerts, and related municipal notices and measures, accessible across Italy. Developers, source researchers, and citizens who compare results with official publications can all help. The service is still in an internal pilot. Use this repository's issues and pull requests to report reproducible problems or propose changes.
 
+Suspected security vulnerabilities are the exception: report them privately as described in the [security policy](SECURITY.md), not in a public issue.
+
 ## Report a discrepancy
 
 Check the original authority's page first. A missing result may mean a source is not yet onboarded, its check failed, or the document was not interpreted correctly. The [coverage tracker](docs/coverage.md) shows documented onboarding status; it does not certify live completeness.
@@ -30,7 +32,7 @@ For Go changes, run:
 go test ./...
 go vet ./...
 go build ./cmd/...
-go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 ```
 
 The [developer setup guide](docs/development/setup.md) explains installation, local configuration, and stack checks. Use synthetic fixtures for ordinary tests. Include real source material only when its provenance and reuse terms are recorded. Describe what changed, how you checked it, and any known gaps in your pull request.

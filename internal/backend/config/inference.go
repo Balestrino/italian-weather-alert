@@ -100,6 +100,11 @@ func inferenceEndpoint(prefix, defaultModel, sharedKeyFile string) (InferenceEnd
 	if c.Adapter == "" || c.Model == "" {
 		return InferenceEndpoint{}, errors.New(prefix + " adapter and model are required")
 	}
+	// A remote endpoint receives the provider credential; only the explicit
+	// local adapter may use an unencrypted transport.
+	if u.Scheme != "https" && c.Adapter != "local-openai-chat" {
+		return InferenceEndpoint{}, errors.New(prefix + "_ENDPOINT must use HTTPS unless " + prefix + "_ADAPTER is local-openai-chat")
+	}
 	seconds, err := boundedInt(prefix+"_TIMEOUT_SECONDS", 90, 1, 600)
 	if err != nil {
 		return InferenceEndpoint{}, err

@@ -9,7 +9,11 @@ and protocol requests that later fail validation. Health and the separate
 administrative listener are outside this public budget.
 
 API and MCP traffic from the same address uses the same in-memory ledger.
-People behind one NAT therefore share its allowance. A rejected request does
+People behind one NAT therefore share its allowance. The canonical client is an
+IPv4 address or an IPv6 /64 network: every address inside one /64 shares one
+allowance, because a single IPv6 subscriber normally controls the whole
+network. An IPv4-mapped IPv6 address counts as its IPv4 address. The same rule
+applies to a forwarded client accepted from a trusted proxy. A rejected request does
 not consume another unit, returns HTTP 429, includes `Retry-After`, and carries
 the contract's `rate_limited` error with the same retry seconds. The response
 also publishes the current policy and accounting using the May 2026 IETF

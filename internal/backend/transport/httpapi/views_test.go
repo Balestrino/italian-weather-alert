@@ -23,6 +23,7 @@ type memoryViewStore struct {
 	mu                sync.Mutex
 	views             map[string]publicview.View
 	next              int
+	maximum           int
 	createErr, getErr error
 }
 
@@ -38,6 +39,10 @@ func (s *memoryViewStore) Create(_ context.Context, request publicview.Create) (
 		s.views = map[string]publicview.View{}
 	}
 	s.views[view.ID] = view
+	// Mirrors the persistent store: beyond the bound the oldest view goes.
+	if s.maximum > 0 && len(s.views) > s.maximum {
+		delete(s.views, fmt.Sprintf("view-%d", s.next-s.maximum))
+	}
 	return view, nil
 }
 
@@ -399,5 +404,40 @@ func TestHistoricalViewsKeepFreshnessAtEvaluationTime(t *testing.T) {
 		if json.Unmarshal(encoded, &apiValue) != nil || !reflect.DeepEqual(apiValue, jsonValue(t, tool.StructuredContent)) {
 			t.Fatalf("%s: API/MCP differ: API=%s MCP=%#v", tc.name, encoded, tool.StructuredContent)
 		}
+	}
+}
+
+func TestEvictedViewExpiresForAPIAndMCP(t *testing.T) {
+	clock := time.Date(2026, 9, 17, 12, 0, 30, 0, time.UTC)
+	runtime := PublicRuntime{Limits: PublicLimits{Allowance: 120, Window: time.Minute, MaxPageSize: 10}, Views: &memoryViewStore{maximum: 1}, ViewLifetime: 30 * time.Minute, CursorKey: []byte(strings.Repeat("k", 32))}
+	server := httptest.NewServer(handlerWithRuntime(nil, func() time.Time { return clock }, runtime, &publicQueriesFake{coverageCount: 2}))
+	defer server.Close()
+	initial := server.URL + "/v1/sources/coverage?municipality_istat=050004&page_size=1&evaluation_time=2026-09-17T12%3A00%3A00Z&known_at=2026-09-17T11%3A30%3A00Z"
+	first := getCoverage(t, server.Client(), initial)
+	if first.Meta.NextCursor == nil {
+		t.Fatal("missing cursor")
+	}
+	// The query that reaches the bound is served with its own view.
+	second := getCoverage(t, server.Client(), initial)
+	if second.Meta.NextCursor == nil || second.Meta.DatasetVersion == first.Meta.DatasetVersion {
+		t.Fatalf("query at the bound was not served a new view: %#v", second.Meta)
+	}
+	assertPublicError(t, server.Client(), server.URL+"/v1/sources/coverage?cursor="+url.QueryEscape(*first.Meta.NextCursor), http.StatusGone, "cursor_expired")
+	assertPublicError(t, server.Client(), server.URL+"/v1/sources/coverage?dataset_version="+first.Meta.DatasetVersion, http.StatusGone, "cursor_expired")
+	client := mcp.NewClient(&mcp.Implementation{Name: "eviction-test", Version: "1"}, nil)
+	session, err := client.Connect(t.Context(), &mcp.StreamableClientTransport{Endpoint: server.URL + "/mcp", HTTPClient: server.Client(), DisableStandaloneSSE: true}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
+	for _, arguments := range []map[string]any{{"dataset_version": first.Meta.DatasetVersion}, {"cursor": *first.Meta.NextCursor}} {
+		result, callErr := session.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_source_coverage", Arguments: arguments})
+		if callErr != nil || !result.IsError || !strings.Contains(fmt.Sprint(result.StructuredContent), "cursor_expired") {
+			t.Fatal("evicted MCP view served", result, callErr)
+		}
+	}
+	// The surviving view keeps paginating.
+	if page := getCoverage(t, server.Client(), server.URL+"/v1/sources/coverage?cursor="+url.QueryEscape(*second.Meta.NextCursor)); page.Meta.DatasetVersion != second.Meta.DatasetVersion {
+		t.Fatalf("surviving view changed: %#v", page.Meta)
 	}
 }

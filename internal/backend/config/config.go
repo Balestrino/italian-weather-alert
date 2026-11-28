@@ -22,6 +22,7 @@ type Config struct {
 	PublicWindow                                                           time.Duration
 	PublicTrustedProxies                                                   []netip.Prefix
 	PublicViewLifetime                                                     time.Duration
+	PublicViewMaxStored                                                    int
 	PublicCursorKey                                                        string
 	PublicCopyAccess                                                       bool
 	PublicBaseURL                                                          string
@@ -89,6 +90,11 @@ func Load() (Config, error) {
 		}
 		if len(c.PublicCursorKey) < 32 {
 			return Config{}, errors.New("IWA_PUBLIC_CURSOR_KEY_FILE must contain at least 32 bytes")
+		}
+		// Bounds the saved anonymous query views kept in PostgreSQL at once.
+		c.PublicViewMaxStored, err = configInt("IWA_PUBLIC_VIEW_MAX_STORED", 2_000, 1, 100_000)
+		if err != nil {
+			return Config{}, err
 		}
 	}
 	c.PublicCopyAccess, err = configBool("IWA_PUBLIC_COPY_ACCESS_ENABLED", false)

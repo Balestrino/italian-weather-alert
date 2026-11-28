@@ -33,9 +33,25 @@ type View struct {
 	CreatedAt, ExpiresAt    time.Time
 }
 
-type Store struct{ pool *pgxpool.Pool }
+// DefaultMaxStored is the initial ceiling on unexpired saved views.
+const DefaultMaxStored = 2_000
 
-func New(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
+type Store struct {
+	pool    *pgxpool.Pool
+	maximum int
+}
+
+func New(pool *pgxpool.Pool) *Store { return NewBounded(pool, DefaultMaxStored) }
+
+// NewBounded keeps at most maximum unexpired views. Anonymous callers create a
+// view on every initial query, so the bound caps database growth; exceeding it
+// removes the oldest views, which clients observe as an ordinary expiry.
+func NewBounded(pool *pgxpool.Pool, maximum int) *Store {
+	if maximum < 1 {
+		maximum = DefaultMaxStored
+	}
+	return &Store{pool: pool, maximum: maximum}
+}
 
 func (s *Store) Create(ctx context.Context, request Create) (View, error) {
 	if !validCreate(request) {
@@ -46,9 +62,13 @@ func (s *Store) Create(ctx context.Context, request Create) (View, error) {
 		return View{}, err
 	}
 	view := View{ID: base64.RawURLEncoding.EncodeToString(identifier), Operation: request.Operation, RequestHash: request.RequestHash, Request: append(json.RawMessage(nil), request.Request...), Data: append(json.RawMessage(nil), request.Data...), History: append(json.RawMessage(nil), request.History...), EvaluationTime: request.EvaluationTime.UTC(), KnownAt: request.KnownAt.UTC(), CreatedAt: request.CreatedAt.UTC(), ExpiresAt: request.ExpiresAt.UTC()}
-	_, err := s.pool.Exec(ctx, `WITH expired AS (DELETE FROM public_query_views WHERE expires_at<=$9)
+	// All views share one lifetime, so expiry order is creation order and the
+	// expiry index serves the eviction of everything beyond the newest views.
+	_, err := s.pool.Exec(ctx, `WITH expired AS (DELETE FROM public_query_views WHERE expires_at<=$9),
+ overflow AS (DELETE FROM public_query_views WHERE id IN (
+   SELECT id FROM public_query_views WHERE expires_at>$9 ORDER BY expires_at DESC,id OFFSET $11))
  INSERT INTO public_query_views(id,operation,request_hash,request,data,history,evaluation_time,known_at,created_at,expires_at)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, view.ID, view.Operation, view.RequestHash, view.Request, view.Data, view.History, view.EvaluationTime, view.KnownAt, view.CreatedAt, view.ExpiresAt)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, view.ID, view.Operation, view.RequestHash, view.Request, view.Data, view.History, view.EvaluationTime, view.KnownAt, view.CreatedAt, view.ExpiresAt, s.maximum-1)
 	return view, err
 }
 

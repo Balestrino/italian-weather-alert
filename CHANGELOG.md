@@ -4,6 +4,11 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-11-28 [Added] Publish SECURITY.md with private vulnerability reporting; enable GitHub private reporting, Dependabot alerts and security updates, and a `main` ruleset blocking deletion and force pushes while keeping direct pushes.
+- 2026-11-28 [Changed] Update pgx to 5.13.0, minio-go to 7.4.1, the MCP SDK to 1.8.0 and klauspost/compress to 1.20.5 (clears the non-reachable GO-2026-6865), and govulncheck to 1.10.0 in the Security workflow and guides; race and full integration suites pass.
+- 2026-11-28 [Security] Upgrade note: chat and OCR endpoints must use HTTPS unless their adapter is `local-openai-chat`; a runtime with a remote adapter over `http://` now refuses to start, naming the setting without its address or credential.
+- 2026-11-28 [Security] Pin the `/docs` Scalar bundle (now 1.85.0) with a subresource integrity digest and serve the page with a content security policy derived from it, allowing only that bundle and the page initializer; verified in headless Chromium, including a wrong-digest control.
+- 2026-11-28 [Security] Bound saved public query views with `IWA_PUBLIC_VIEW_MAX_STORED` (default 2,000): the oldest are removed first and report `cursor_expired`, new queries are never refused; partition the anonymous request budget by IPv4 address or IPv6 /64 network.
 - 2026-11-28 [Planned] Plan harden-public-surfaces from the 28 November security review: bounded saved public views, IPv6 /64 request budgets, integrity-pinned documentation script with a content security policy, HTTPS-only remote inference endpoints, dependency refresh and a published security policy.
 - 2026-11-28 [Security] Update Go to 1.27.4 and golang.org/x/net to 0.63.0 (with x/crypto, x/sync, x/sys, x/text) to fix reachable GO-2026-6859, GO-2026-6860 and GO-2026-6866; govulncheck reports no reachable vulnerabilities.
 - 2026-10-24 [Fixed] Recover subsequently verified PDFs omitted by legacy previews and preserve independently evidenced unknown/known place scopes in extraction v30; verified and adopted in development with bounded Calcinaia reprocessing (CLN-048).

@@ -15,7 +15,8 @@ import (
 	"github.com/Balestrino/italian-weather-alert/internal/backend/publicquery"
 )
 
-// PublicLimits applies one sliding request budget to both JSON and MCP.
+// PublicLimits applies one sliding request budget to both JSON and MCP, per
+// IPv4 address or IPv6 /64 network.
 // TrustedProxies controls whether X-Forwarded-For may influence client identity.
 type PublicLimits struct {
 	Allowance      int
@@ -155,11 +156,20 @@ func parseRemoteAddress(value string) netip.Addr {
 	return address.Unmap()
 }
 
+// canonicalAddress names the budget partition: an IPv4 address, or the /64
+// network of an IPv6 address. One IPv6 subscriber normally holds a whole /64,
+// so keying on the full address would hand it an unlimited number of budgets.
 func canonicalAddress(address netip.Addr) string {
 	if !address.IsValid() {
 		return "invalid-peer"
 	}
-	return address.Unmap().String()
+	address = address.Unmap().WithZone("")
+	if address.Is6() {
+		if network, err := address.Prefix(64); err == nil {
+			return network.String()
+		}
+	}
+	return address.String()
 }
 
 func isTrusted(address netip.Addr, trusted []netip.Prefix) bool {

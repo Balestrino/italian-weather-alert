@@ -892,7 +892,7 @@ func run() bool {
 		return false
 	}
 	queries := publicquery.NewForEnvironment(pool, c.Environment)
-	publicRuntime := httpapi.PublicRuntime{PublicationScope: queries.PublicationScope, Limits: publicLimits, Views: publicview.New(pool), ViewLifetime: c.PublicViewLifetime, CursorKey: []byte(c.PublicCursorKey), Copies: copyAccess}
+	publicRuntime := httpapi.PublicRuntime{PublicationScope: queries.PublicationScope, Limits: publicLimits, Views: publicview.NewBounded(pool, c.PublicViewMaxStored), ViewLifetime: c.PublicViewLifetime, CursorKey: []byte(c.PublicCursorKey), Copies: copyAccess}
 	var adminRuntime backoffice.AdminRuntime
 	if c.Role == "admin" {
 		storage, loadErr := config.LoadStorage()

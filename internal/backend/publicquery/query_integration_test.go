@@ -519,6 +519,31 @@ func TestFiveSharedPublicQueryGroups(t *testing.T) {
 	if _, e := viewStore.Get(ctx, view.ID); !errors.Is(e, publicview.ErrNotFound) {
 		t.Fatalf("cached view survived suspension: %v", e)
 	}
+	// Saved views are bounded: beyond the configured number the oldest are
+	// removed, the newest survive and a new view is never refused.
+	bounded := publicview.NewBounded(pool, 3)
+	var boundedIDs []string
+	for index := 0; index < 5; index++ {
+		created := now.Add(time.Duration(index) * time.Second)
+		saved, createErr := bounded.Create(ctx, publicview.Create{Operation: "get_source_coverage", RequestHash: strings.Repeat("b", 64), Request: json.RawMessage(`{"page_size":1}`), Data: json.RawMessage(`[]`), History: json.RawMessage(`{"gaps":[],"limitations":[]}`), EvaluationTime: queryTime.EvaluationTime, KnownAt: queryTime.KnownAt, CreatedAt: created, ExpiresAt: created.Add(30 * time.Minute)})
+		if createErr != nil {
+			t.Fatalf("bounded view %d refused: %v", index, createErr)
+		}
+		boundedIDs = append(boundedIDs, saved.ID)
+	}
+	var storedViews int
+	if err = pool.QueryRow(ctx, `SELECT count(*) FROM public_query_views`).Scan(&storedViews); err != nil || storedViews != 3 {
+		t.Fatalf("saved views exceed the bound: %d %v", storedViews, err)
+	}
+	for index, id := range boundedIDs {
+		_, getErr := bounded.Get(ctx, id)
+		if evicted := index < 2; evicted != errors.Is(getErr, publicview.ErrNotFound) || (!evicted && getErr != nil) {
+			t.Fatalf("bounded view %d eviction mismatch: %v", index, getErr)
+		}
+	}
+	if _, err = pool.Exec(ctx, `DELETE FROM public_query_views`); err != nil {
+		t.Fatal(err)
+	}
 	lateMeasure := measure
 	lateMeasure.ID = "during-suspension"
 	if err = domainStore.PutLocalMeasure(ctx, lateMeasure); err != nil {

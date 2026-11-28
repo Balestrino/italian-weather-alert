@@ -43,6 +43,22 @@ rather than being granted by an old cursor. Creating a view opportunistically de
 expired snapshots, so the persistent table does not retain every historical
 anonymous request indefinitely.
 
+## Bounded storage
+
+Every initial anonymous query saves a snapshot, and a large municipality
+situation can reach several hundred kilobytes of JSON. The service therefore
+keeps at most `IWA_PUBLIC_VIEW_MAX_STORED` unexpired views. Saving a view beyond
+that number removes the oldest ones in the same statement; a new query is never
+refused because the bound is reached. A cursor or `dataset_version` for a removed
+view receives `cursor_expired` (HTTP 410), exactly like an expired view, so a
+view can end before its announced `view_expires_at` under sustained load.
+Restart the query to obtain a new view.
+
+The default of 2,000 views allows about one new query per second for a whole
+default lifetime before anything is removed early. Lower the bound where disk
+space is tight; raise it together with the database volume. Concurrent requests
+can exceed the bound briefly, by at most the number of in-flight inserts.
+
 ## Truthful freshness
 
 Facts, evidence, source-check identity, evaluation time and knowledge boundary
@@ -58,6 +74,7 @@ remain pinned.
 | Variable | Default | Meaning |
 | --- | ---: | --- |
 | `IWA_PUBLIC_VIEW_TTL_SECONDS` | `1800` | view lifetime, 60–86,400 seconds |
+| `IWA_PUBLIC_VIEW_MAX_STORED` | `2000` | unexpired views kept at once, 1–100,000; the oldest are removed first |
 | `IWA_PUBLIC_CURSOR_KEY_FILE` | required for public role | private key file, at least 32 bytes |
 
 `scripts/init-secrets.py` creates `public_cursor_key` once and preserves an

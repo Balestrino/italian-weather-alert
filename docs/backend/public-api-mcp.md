@@ -9,9 +9,36 @@ The reference includes the five query groups below and the retained-copy
 download endpoint. Requests from the reference target the current public server
 directly and use its usual access rules and rate limits.
 
-The page loads Scalar 1.72.0 from jsDelivr, so interactive rendering requires
+The page loads Scalar 1.85.0 from jsDelivr, so interactive rendering requires
 browser access to that CDN. The JSON specifications are served locally. These
 documentation routes are available only on the public listener.
+
+The bundle is the only third-party code the public origin executes. Its
+`<script>` tag names an exact version and carries a `sha384` subresource
+integrity digest with `crossorigin="anonymous"`: a browser refuses to run a
+file that differs from that digest, and the page then still shows its plain
+link to `/openapi.json`. `/docs` is also served with a content security policy
+derived from the embedded page at startup. It allows script execution only from
+that exact bundle URL and from the page's own initializer (by hash), inline
+styles injected by the bundle, same-origin requests, and no framing; there is
+no `unsafe-inline` or `unsafe-eval` for scripts. Requests from the reference
+therefore reach only the same public origin.
+
+To change the Scalar version, edit the URL in
+`internal/backend/transport/httpapi/public_docs.html` and replace the digest
+with the one computed from the new file:
+
+```sh
+curl -fsS https://cdn.jsdelivr.net/npm/@scalar/api-reference@<version>/dist/browser/standalone.js \
+  | openssl dgst -sha384 -binary | openssl base64 -A
+```
+
+Then load `/docs` in a browser and confirm that the six endpoints render and
+the console reports no content security policy violation; a new release can
+need a different policy. The 28 November 2026 check used headless Chromium
+against a local public handler: the reference rendered all six endpoints with
+no violation, and a deliberately wrong digest left only the plain link. That
+check did not send a request from the reference's interactive client.
 
 In development the public host port binds to `0.0.0.0`, so another machine can
 open `http://<host-address>:8080/docs` and use the same origin for JSON API and

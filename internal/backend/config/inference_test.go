@@ -20,7 +20,7 @@ func inferenceSecret(t *testing.T) string {
 func TestInferenceConfigurationUsesPrivateFilesAndSeparateEndpoints(t *testing.T) {
 	t.Setenv("IWA_REGOLO_API_KEY_FILE", inferenceSecret(t))
 	t.Setenv("IWA_QWEN_ENDPOINT", "https://qwen.example/v1/chat/completions")
-	t.Setenv("IWA_OCR_ENDPOINT", "http://local-ocr:8080/v1/chat/completions")
+	t.Setenv("IWA_OCR_ENDPOINT", "https://ocr.example/v1/chat/completions")
 	t.Setenv("IWA_OCR_ADAPTER", "local-chat")
 	t.Setenv("IWA_INFERENCE_MAX_ATTEMPTS", "2")
 	t.Setenv("IWA_INFERENCE_RETRY_BASE_SECONDS", "7")
@@ -136,5 +136,44 @@ func TestLocalPrimaryRequiresExplicitTargetAndBoundedTimeout(t *testing.T) {
 		if _, err := LoadQwen(); err == nil {
 			t.Fatal("incomplete local target or unbounded timeout accepted", test)
 		}
+	}
+}
+
+// A provider credential never travels unencrypted: only the explicit local
+// adapter accepts an http endpoint, and the refusal names the setting alone.
+func TestRemoteInferenceEndpointsRequireHTTPS(t *testing.T) {
+	for _, prefix := range []string{"IWA_QWEN", "IWA_OCR"} {
+		for _, adapter := range []string{"", "openai-chat", "local-chat"} {
+			t.Setenv("IWA_REGOLO_API_KEY_FILE", inferenceSecret(t))
+			t.Setenv("IWA_QWEN_ENDPOINT", "")
+			t.Setenv("IWA_OCR_ENDPOINT", "")
+			t.Setenv("IWA_QWEN_ADAPTER", "")
+			t.Setenv("IWA_OCR_ADAPTER", "")
+			t.Setenv(prefix+"_ADAPTER", adapter)
+			t.Setenv(prefix+"_ENDPOINT", "http://provider.internal.example:8080/v1/chat/completions")
+			_, err := LoadInference()
+			if err == nil {
+				t.Fatalf("%s accepted a plain HTTP endpoint for adapter %q", prefix, adapter)
+			}
+			message := err.Error()
+			if !strings.Contains(message, prefix+"_ENDPOINT") || strings.Contains(message, "provider.internal.example") || strings.Contains(message, "private-inference-fixture") {
+				t.Fatalf("%s refusal must name the setting without the address or credential: %s", prefix, message)
+			}
+		}
+	}
+	t.Setenv("IWA_REGOLO_API_KEY_FILE", "/missing/remote-key")
+	for _, prefix := range []string{"IWA_QWEN", "IWA_OCR"} {
+		t.Setenv(prefix+"_ADAPTER", "local-openai-chat")
+		t.Setenv(prefix+"_ENDPOINT", "http://local-server:8081/v1/chat/completions")
+		t.Setenv(prefix+"_MODEL", "qwen3.5-9b")
+		t.Setenv(prefix+"_API_KEY_FILE", "")
+	}
+	if cfg, err := LoadInference(); err != nil || cfg.Qwen.APIKey != "local-no-key" || cfg.OCR.APIKey != "local-no-key" {
+		t.Fatalf("local adapter over HTTP rejected or read a remote credential: %v", err)
+	}
+	t.Setenv("IWA_REGOLO_API_KEY_FILE", inferenceSecret(t))
+	t.Setenv("IWA_EMBEDDING_ENDPOINT", "http://provider.internal.example/v1/embeddings")
+	if _, err := LoadEmbedding(); err == nil || strings.Contains(err.Error(), "provider.internal.example") {
+		t.Fatalf("embedding endpoint over HTTP: %v", err)
 	}
 }

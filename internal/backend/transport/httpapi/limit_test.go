@@ -138,3 +138,52 @@ func TestConfiguredMaximumPageSizeIsPublishedAndEnforced(t *testing.T) {
 		t.Fatalf("oversized result escaped the cap: %d %s", response.Code, response.Body.String())
 	}
 }
+
+func TestIPv6ClientsShareBudgetPerNetwork(t *testing.T) {
+	now := time.Date(2026, 9, 17, 13, 0, 0, 0, time.UTC)
+	trusted := []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")}
+	budget := newSlidingBudget(PublicLimits{Allowance: 1, Window: time.Minute, MaxPageSize: 10, TrustedProxies: trusted}, func() time.Time { return now })
+	handler := budget.middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+	call := func(remote, forwarded string) int {
+		t.Helper()
+		request := httptest.NewRequest(http.MethodGet, "/v1/search", nil)
+		request.RemoteAddr = remote
+		if forwarded != "" {
+			request.Header.Set("X-Forwarded-For", forwarded)
+		}
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		return response.Code
+	}
+	if got := call("[2001:db8:1:2::1]:1000", ""); got != http.StatusNoContent {
+		t.Fatalf("first IPv6 client = %d", got)
+	}
+	if got := call("[2001:db8:1:2:ffff:ffff:ffff:ffff]:1001", ""); got != http.StatusTooManyRequests {
+		t.Fatalf("another address in the same /64 obtained its own budget: %d", got)
+	}
+	if got := call("[2001:db8:1:3::1]:1002", ""); got != http.StatusNoContent {
+		t.Fatalf("a neighbouring /64 shared the budget: %d", got)
+	}
+	// Forwarded IPv6 clients behind a trusted proxy follow the same partition.
+	if got := call("10.1.1.1:1000", "2001:db8:9:9::1"); got != http.StatusNoContent {
+		t.Fatalf("first forwarded IPv6 client = %d", got)
+	}
+	if got := call("10.1.1.1:1001", "2001:db8:9:9::2"); got != http.StatusTooManyRequests {
+		t.Fatalf("forwarded address in the same /64 obtained its own budget: %d", got)
+	}
+	// IPv4 and IPv4-mapped addresses keep one budget per address.
+	if got := call("198.51.100.7:1000", ""); got != http.StatusNoContent {
+		t.Fatalf("first IPv4 client = %d", got)
+	}
+	if got := call("[::ffff:198.51.100.7]:1001", ""); got != http.StatusTooManyRequests {
+		t.Fatalf("IPv4-mapped spelling obtained its own budget: %d", got)
+	}
+	if got := call("198.51.100.8:1000", ""); got != http.StatusNoContent {
+		t.Fatalf("a different IPv4 address shared the budget: %d", got)
+	}
+	for address, want := range map[string]string{"2001:db8:1:2:3:4:5:6": "2001:db8:1:2::/64", "fe80::1%eth0": "fe80::/64", "203.0.113.9": "203.0.113.9", "::ffff:203.0.113.9": "203.0.113.9"} {
+		if got := canonicalAddress(netip.MustParseAddr(address)); got != want {
+			t.Errorf("canonicalAddress(%s) = %s, want %s", address, got, want)
+		}
+	}
+}
