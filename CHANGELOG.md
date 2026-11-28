@@ -4,6 +4,7 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-11-28 [Changed] Close harden-public-surfaces: an ordinary push to `main` succeeds under the ruleset that blocks deletion and force pushes, and the changelog gate accepts the plan and implementation commits.
 - 2026-11-28 [Added] Publish SECURITY.md with private vulnerability reporting; enable GitHub private reporting, Dependabot alerts and security updates, and a `main` ruleset blocking deletion and force pushes while keeping direct pushes.
 - 2026-11-28 [Changed] Update pgx to 5.13.0, minio-go to 7.4.1, the MCP SDK to 1.8.0 and klauspost/compress to 1.20.5 (clears the non-reachable GO-2026-6865), and govulncheck to 1.10.0 in the Security workflow and guides; race and full integration suites pass.
 - 2026-11-28 [Security] Upgrade note: chat and OCR endpoints must use HTTPS unless their adapter is `local-openai-chat`; a runtime with a remote adapter over `http://` now refuses to start, naming the setting without its address or credential.

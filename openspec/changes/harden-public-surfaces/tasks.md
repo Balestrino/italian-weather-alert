@@ -34,9 +34,9 @@
 
 - [x] 6.1 Add `SECURITY.md` directing reporters to GitHub private vulnerability reporting and link it from `CONTRIBUTING.md`; verify the links resolve and no personal contact address is published.
 - [x] 6.2 Enable private vulnerability reporting, Dependabot alerts and Dependabot security updates on the repository; verify each setting by reading it back through the GitHub API.
-- [ ] 6.3 Add a ruleset on `main` that blocks deletion and non-fast-forward pushes while allowing direct pushes; verify by reading the ruleset back and with a subsequent ordinary push.
+- [x] 6.3 Add a ruleset on `main` that blocks deletion and non-fast-forward pushes while allowing direct pushes; verify by reading the ruleset back and with a subsequent ordinary push.
 
 ## 7. Verification and records
 
 - [x] 7.1 Run the full CI-equivalent checks (changelog tests, race tests, vet, build, deployment configuration check, environment operation tests) and `openspec validate harden-public-surfaces --strict`; verify all pass.
-- [ ] 7.2 Record changelog entries for the implementation, including the endpoint transport rule as an upgrade note for the next release preparation (no notes file exists before a release is prepared), and update the progress table in `openspec/README.md`; verify `scripts/changelog.py check` accepts the commits.
+- [x] 7.2 Record changelog entries for the implementation, including the endpoint transport rule as an upgrade note for the next release preparation (no notes file exists before a release is prepared), and update the progress table in `openspec/README.md`; verify `scripts/changelog.py check` accepts the commits.
