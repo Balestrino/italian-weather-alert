@@ -4,6 +4,7 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-11-28 [Planned] Plan harden-public-surfaces from the 28 November security review: bounded saved public views, IPv6 /64 request budgets, integrity-pinned documentation script with a content security policy, HTTPS-only remote inference endpoints, dependency refresh and a published security policy.
 - 2026-11-28 [Security] Update Go to 1.27.4 and golang.org/x/net to 0.63.0 (with x/crypto, x/sync, x/sys, x/text) to fix reachable GO-2026-6859, GO-2026-6860 and GO-2026-6866; govulncheck reports no reachable vulnerabilities.
 - 2026-10-24 [Fixed] Recover subsequently verified PDFs omitted by legacy previews and preserve independently evidenced unknown/known place scopes in extraction v30; verified and adopted in development with bounded Calcinaia reprocessing (CLN-048).
 - 2026-10-24 [Fixed] Align municipal preview dates and attachments with ordinary collection; restore matching verified ordinary versions in public reads, tested and adopted in development without new model calls (CLN-047).
