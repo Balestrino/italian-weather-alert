@@ -4,6 +4,7 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-11-28 [Planned] Plan harden-runtime-and-supply-chain for the points left out of the 28 November security review: crawler and administrative network isolation, digest and commit pins, Dependabot proposals adopted with a changelog entry, rehearsed RustFS and Crawl4AI upgrades, and status-page reads independent of visitor count.
 - 2026-11-28 [Changed] Archive harden-public-surfaces and sync its service-hardening specification.
 - 2026-11-28 [Changed] Close harden-public-surfaces: an ordinary push to `main` succeeds under the ruleset that blocks deletion and force pushes, and the changelog gate accepts the plan and implementation commits.
 - 2026-11-28 [Added] Publish SECURITY.md with private vulnerability reporting; enable GitHub private reporting, Dependabot alerts and security updates, and a `main` ruleset blocking deletion and force pushes while keeping direct pushes.
