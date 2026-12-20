@@ -93,6 +93,7 @@ The code and the information it produces are provided on a best-effort, **“as 
 - [Agent workflows and optional tools](docs/development/agent-tools.md)
 - [Developer setup](docs/development/setup.md), [public API/MCP examples](docs/backend/public-usage.md), and [API/MCP contract](docs/backend/public-api-mcp.md)
 - [Development, staging and production](docs/operations/environments.md) and [release operations](docs/operations/releases.md)
+- [Evidence storage and disk usage](docs/operations/evidence-storage.md) covers retention previews, optional compression and rollback.
 - [Changelog](CHANGELOG.md) and [v0.4.0 release notes](docs/releases/v0.4.0.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 

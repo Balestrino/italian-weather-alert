@@ -10,6 +10,7 @@ Italian Weather Alert is an independent, best-effort project to make Italian reg
 - [Public frontend](frontend/README.md): independently runnable system-status page and optional Compose project.
 - [Developer setup](development/setup.md): fresh development installation, optional worker setup and checks.
 - [Environments](operations/environments.md): one-host projects, fresh/existing setup, routine management and data separation.
+- [Evidence storage and disk usage](operations/evidence-storage.md) explains how to measure growth, preview expiration, protect referenced originals and reverse compression.
 - [Environment verification](operations/environment-verification.md): disposable rehearsal results and operational checks still outstanding.
 - [Release operations](operations/releases.md): image approval, deployment checks and PBS recovery targets.
 - [Reviewed municipal PDF attachments](operations/municipal-attachments.md): source/revision boundaries, content filtering, PDF validation, preview and verified retention.

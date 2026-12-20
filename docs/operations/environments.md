@@ -199,6 +199,8 @@ Keep additive state/events on rollback. A prior image that lacks the municipalit
 
 ## Routine management
 
+See [evidence storage](evidence-storage.md) for capacity reports, retention previews, controlled cleanup, mixed-format rollout and rollback. Scheduled cleanup is opt-in per environment.
+
 Always select the environment explicitly. For example, these commands target staging:
 
 ```sh

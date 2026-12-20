@@ -45,6 +45,12 @@ Preview eligible hashes and skip pending deletions. Use a private, durable per-e
 - Compression can increase CPU and read latency. Measure write and read p95, worker throughput and peak memory against an identical raw replay.
 - A running backup container alone gives no recovery guarantee. Verify a fresh off-host recovery point and rehearse isolated restore using the [recovery procedure](../../../docs/operations/pbs-recovery.md) before live mutations.
 
+## Implementation and verification
+
+See the [synthetic test results](validation.md) and [operating procedure](../../../docs/operations/evidence-storage.md). A transaction can expire up to 500 versions and a cleanup call can attempt 1,000 pending objects. The daily wrapper checks the preview first and allows up to four calls with a time budget for starting the next batch. It releases the database guard between calls.
+
+The conversion journal holds one recovery copy in PostgreSQL under a foreign key to the logical object. Each page covers up to 250 objects or 64 MiB of originals. The operator wrapper measures both data filesystems before writes. The converter reserves headroom, requires an unversioned bucket and will not reverse format while its own compression flag is enabled.
+
 ## Migration Plan
 
 1. Verify deployed image and schema compatibility. Capture a baseline privately and reproduce reference conflicts on synthetic PostgreSQL and RustFS fixtures.

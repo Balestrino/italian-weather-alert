@@ -44,6 +44,20 @@ The [public status frontend](../frontend/README.md) can run separately with `go 
 
 ## 4. Configure source work and optional collection
 
+With the admin service running and migrations applied, inspect disk usage and
+preview expiration before enabling collection.
+
+```sh
+python3 scripts/storage_maintenance.py development report
+python3 scripts/storage_maintenance.py development preview
+```
+
+The report can write local measurement history. The preview reads PostgreSQL
+without contacting RustFS. Neither command changes retained documents.
+Compression defaults to off and the optional timer requires a separate
+installation. See [evidence storage](../operations/evidence-storage.md) for
+the difference between original bytes and disk space.
+
 Start at `/admin/regions`: enable the region, then open **Configura regione → Comuni** and enable the intended municipality. Use the advanced regional setup to adopt a complete official municipality register and select supported profiles before region activation. New municipalities default to disabled; disabling a region preserves their choices. Regional bulletins do not require a municipality flag.
 
 Administration at `/admin/sources` supports authority/channel records, source drafts, acquisition previews and separate collection/publication controls. Use synthetic or authorized fixtures. Record official referrals, product/territory scope, access/reuse conditions and representative examples; preview before collection activation. A preview is not source acceptance or public enablement. Geography data in `docs/` are research inputs; runtime dataset registration and selection are explicit operations.

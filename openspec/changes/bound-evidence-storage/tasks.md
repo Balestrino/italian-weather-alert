@@ -29,8 +29,8 @@ Use synthetic fixtures and disposable services for sections 1–5. Keep live evi
 ## 5. P1 — Prepare operations
 
 - [x] 5.1 Provide an opt-in daily timer through the environment wrapper. Verify default exclusion, overlap prevention, safe failure reporting and detection of a missed run without activating live workers.
-- [ ] 5.2 Document backup prerequisites, rollout, pause and rollback. Rehearse cleanup, mixed-format restore and a return to raw-only readers on disposable services.
-- [ ] 5.3 Run affected Go tests, race checks and disposable integration suites. Record results, update the progress table and changelog, and run `openspec validate bound-evidence-storage --strict`.
+- [x] 5.2 Document backup prerequisites, rollout, pause and rollback. Rehearse cleanup, mixed-format restore and a return to raw-only readers on disposable services.
+- [x] 5.3 Run affected Go tests, race checks and disposable integration suites. Record results, update the progress table and changelog, and run `openspec validate bound-evidence-storage --strict`.
 
 ## 6. Authorized rollout and measurement
 

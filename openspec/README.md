@@ -46,7 +46,14 @@ The original checklists are a **30 September 2026 snapshot** of work tracked in 
 | [Inference efficiency](changes/reduce-regolo-token-waste/proposal.md) | 32 | 3 |
 | [Public service hardening](changes/archive/2026-11-28-harden-public-surfaces/proposal.md) | 20 | 0 |
 | [Runtime and supply-chain hardening](changes/harden-runtime-and-supply-chain/proposal.md) | 17 | 10 |
-| [Storage growth and evidence retention](changes/bound-evidence-storage/proposal.md) | 13 | 7 |
+| [Storage growth and evidence retention](changes/bound-evidence-storage/proposal.md) | 15 | 5 |
+
+[Storage verification](changes/bound-evidence-storage/validation.md) covers
+synthetic retention, mixed-format backup and restore, and reversible conversion.
+The five open [rollout tasks](changes/bound-evidence-storage/tasks.md#6-authorized-rollout-and-measurement)
+cover the recovery check, deployment, compression, scheduling and measurement.
+The [operating procedure](../docs/operations/evidence-storage.md) keeps both
+compression and the timer opt-in.
 
 The Toscana service checklist includes seven subsequent development recovery tasks, verified against acquisition, interpretation canaries, queue progress and runtime checks. See the [recovery procedure](../docs/operations/acquisition-recovery.md). Five subsequent local fallback tasks verify opt-in Qwen chat/image tests and scoped development routing; three further tasks verify explicit register-wide fallback selection, worker configuration and local OCR progress. Three further two-request trial tasks verify server slots, concurrent development worker calls and stored OCR results, with documented scale-down and private rollback evidence. Three subsequent tasks verify expansion to four worker replicas, fix reproduced pre-claim deadlocks and validate concurrent processing on the corrected development image while distinguishing worker count from available server slots. One further task verifies an operator-requested six-worker expansion, preserved existing replicas and queue progress, with server/model concurrency reported separately. See [local fallback operations](../docs/operations/local-llm-fallback.md). Provider entitlement restoration is subsequently verified below; dependent semantic embeddings remain separate unverified work. These checks do not complete source acceptance or production readiness.
 

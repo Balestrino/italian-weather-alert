@@ -4,6 +4,17 @@ This is the public procedure for preparing and checking an IWA release. The prod
 
 ## Versioned software releases
 
+### Unreleased storage changes
+
+Before deploying a revision containing `bound-evidence-storage`, verify the
+[backup and restore prerequisites](pbs-recovery.md). Apply the additive
+migrations and upgrade all readers, including the backup worker, before
+enabling compressed writes. An older reader cannot open a gzip original.
+Follow the [storage rollout and rollback procedure](evidence-storage.md)
+before reverting to a raw-only image. The daily timer is installed separately.
+
+### Published versions
+
 The current minor release is [v0.4.0](../releases/v0.4.0.md), with indexed and batched public reads, completed supported CFR graphical interpretation, municipal interpretation repairs, audited archive recovery and ordinary scoped platform comparisons. Its upgrade notes cover additive migrations, processing replica replacement, development public-image selection and the security dependency update. The [v0.3.0 release](../releases/v0.3.0.md) introduced the current situation response shape and evidence-bound verification; the [v0.2.0 release](../releases/v0.2.0.md) introduced disabled-by-default embedding controls. Their consumer and upgrade requirements still apply when upgrading from earlier releases.
 
 The first software release is [v0.1.0](../releases/v0.1.0.md), an internal-pilot baseline. The [v0.1.2 patch](../releases/v0.1.2.md) adds reviewed municipal attachment handling, Cascina interpretation reuse and backoffice improvements, including the background and territorial controls described in the earlier [v0.1.1 preparation notes](../releases/v0.1.1.md). A Git tag and GitHub release identify published source code. Image publication and production activation follow the separate checks below.

@@ -4,6 +4,7 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-12-20 [Changed] Document storage checks, reader compatibility, recovery and rollback, and run storage maintenance tests in CI.
 - 2026-12-20 [Changed] Protect referenced evidence during retention and add an admin preview, bounded retries, opt-in lossless compression, reversible conversion, capacity reports and a disabled daily timer.
 - 2026-12-20 [Planned] Plan bound-evidence-storage with a read-only retention preview, dependency checks, lossless compression, reversible migration and opt-in scheduled cleanup.
 - 2026-11-28 [Changed] Make the status page reuse backend reads: availability and the first coverage page are read at most once per `IWA_FRONTEND_CACHE_SECONDS` (default 15), later pages only for cursors the frontend issued and within `IWA_FRONTEND_PAGE_READS_PER_MINUTE` (default 40); the page shows the time of the read it displays.
