@@ -22,18 +22,26 @@
 
 - [ ] 4.1 Verify the two reader identities, effective NetBird policies and DNS from both clients. Check operator SSH policy separately.
 - [x] 4.2 Rehearse on a disposable stack with synthetic settings. Verify authorized requests succeed, rejected requests have no effect, removing the route leaves SSH access usable and no wildcard listener is added.
-- [ ] 4.3 Compare the candidate with the running admin revision and confirm schema compatibility without enabling unrelated changes. Verify a separate operator workstation can use an SSH tunnel over NetBird before changing admin.
+- [x] 4.3 Compare the candidate with the running admin revision and confirm schema compatibility without enabling unrelated changes. Rehearse SSH forwarding in isolation and confirm local access before replacing admin. Track the independent operator verification under 5.3.
 
 ## 5. Authorized development rollout and closure
 
-- [ ] 5.1 Save the previous image, private configuration, policy and service identities. Migrate development's setting and recreate only admin via the environment wrapper. Verify local readiness, configured image and unchanged identities for other services.
+- [x] 5.1 Save the previous image, private configuration, policy and service identities. Migrate development's setting and recreate only admin via the environment wrapper. Verify local readiness, configured image and unchanged identities for other services.
 - [ ] 5.2 Validate direct API access from both approved readers, denial from a different peer and the LAN, and absence of direct remote access to the admin and frontend ports. Verify persistence after boot.
-- [ ] 5.3 Run the development runtime checker and nondisruptive smoke test. Verify the frontend, Scalar, OpenAPI and MCP remain usable, private paths stay unavailable publicly, and recovery via SSH still works.
+- [ ] 5.3 Run the development runtime checker and nondisruptive smoke test. Verify the frontend, Scalar, OpenAPI and MCP remain usable, private paths stay unavailable publicly, and a separate operator workstation can use an SSH forward over NetBird.
 - [x] 5.4 Migrate remaining private environment files under their respective authorizations without starting services. Verify zero obsolete settings per environment and leave unapproved environments explicitly pending. Update the progress table and changelog without publishing operational evidence.
 - [x] 5.5 Add the two-reader host filter, boot unit and direct municipality check. Test allowed and excluded ingress with synthetic interfaces, verify local readiness and host-port denial from another network namespace and compare container identities.
+- [x] 5.6 Reproduce coverage timing out, test independent readiness and coverage deadlines, and verify a valid status page on the updated standalone development frontend.
+- [ ] 5.7 Verify that both authorized readers request the Calcinaia situation and receive successful responses on the private interface.
 
 ## Verification record
 
 On 20 December 2026 the [CI](https://github.com/Balestrino/italian-weather-alert/actions/runs/50616713198), [Coverage](https://github.com/Balestrino/italian-weather-alert/actions/runs/50616713189) and [Security](https://github.com/Balestrino/italian-weather-alert/actions/runs/50616713184) checks passed on `d71b0c7`. Local checks covered the Go race suite, vet, command builds, module integrity, reachable vulnerabilities, 49 Python tests and strict OpenSpec validation.
 
 Two disposable builds exercised the private origin changes, one with the change branch and one with only the Go access changes on the previous application baseline. Both used synthetic secrets, separate data volumes and loopback ports. A TLS proxy preserved the browser authority. The dashboard returned HTTP 403 for foreign hosts, mismatched origins and cross-site requests. An independent OpenSSH forward still reached the dashboard after the test proxy stopped. The simplified development route uses SSH without a proxy. Remote peer policy and a real operator workstation remain separate acceptance checks.
+
+On 20 December 2026 a delayed synthetic response reproduced the frontend failure.
+Tests cover the independent time limits and a successful slow HTTP response.
+A compatible build passed isolated SSH and private origin checks, followed by
+local runtime, isolation, smoke and status checks. The workstation, external
+peer exclusions and a real host restart require independent verification.

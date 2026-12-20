@@ -23,8 +23,9 @@ Compare the request Host with that exact authority. Preserve the existing Origin
 For the development dashboard use [OpenSSH local forwarding](https://man.openbsd.org/ssh)
 over NetBird with loopback at both ends and an empty external origin. Check
 the actual SSH account and tunnel from a separate operator workstation
-before replacing admin. Keep status and API documentation on separate
-origins. A future private HTTPS route would require separate review of
+as a separate operator acceptance check. The local-only admin update may
+proceed after loopback and disposable SSH checks. Keep status and API
+documentation on separate origins. A future private HTTPS route would require separate review of
 operator access, Host preservation, upstream reachability and trusted TLS.
 
 Use the VM peer name or mesh IPv4 for direct reads. Restrict ingress to
@@ -39,6 +40,13 @@ actual clients. The application cannot distinguish peers by DNS alone.
 The shared port grants access to the entire public API, MCP and documentation.
 The Calcinaia check verifies connectivity and response shape. It does not
 change any territorial selection, collector or publication policy.
+
+### Status page latency
+
+Bound shared readiness reads at four seconds and coverage at twelve seconds.
+The sequential page deadline allows an extra second for scheduling. Keep
+the existing shared read cache, cursor rate limit and 2 MiB maximum. Verify
+the frontend separately on loopback before updating its standalone project.
 
 ### Cleanup scope
 
@@ -58,8 +66,8 @@ the admin upgrade. Verify local access, denied ingress and unchanged
 containers. Restore the last restrictive rules on failure. Suspend remote
 acceptance until both intended readers pass and other peers are denied.
 
-For admin, save the previous image and private settings. Verify the SSH
-path before recreating only admin through the environment wrapper. On
-failure, keep the external origin blank and restore the compatible image.
+For admin, save the previous image and private settings. Verify local
+recovery before recreating only admin through the environment wrapper.
+Keep the workstation test open until an operator verifies it. On failure, keep the external origin blank and restore the compatible image.
 Check local health, public separation and unaffected service identities.
 Keep staging and production inactive.

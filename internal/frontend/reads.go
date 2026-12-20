@@ -16,8 +16,11 @@ const (
 	maxRetainedCursors = 256
 	// A later page is a snapshot of a saved view; do not serve it beyond the
 	// default lifetime of that view.
-	cursorLifetime = 30 * time.Minute
-	readDeadline   = 5 * time.Second
+	cursorLifetime   = 30 * time.Minute
+	healthKey        = "health"
+	healthDeadline   = 4 * time.Second
+	coverageDeadline = 12 * time.Second
+	pageDeadline     = healthDeadline + coverageDeadline + time.Second
 )
 
 // Options bound how often the frontend reads the public backend, so that the
@@ -164,7 +167,12 @@ func (c *reads) start(key string, fetch func(context.Context) outcome, expireSuc
 	created := &slot{done: make(chan struct{})}
 	c.slots[key] = created
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), readDeadline)
+		// One deadline owns the full HTTP exchange, including the body.
+		timeout := coverageDeadline
+		if key == healthKey {
+			timeout = healthDeadline
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		defer cancel()
 		result := fetch(ctx)
 		c.mu.Lock()

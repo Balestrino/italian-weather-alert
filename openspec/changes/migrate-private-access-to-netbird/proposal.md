@@ -20,6 +20,7 @@ None.
 ### Modified Capabilities
 
 - `admin-dashboard` gains an explicit private origin contract and remote access acceptance criteria. Reconcile the overlapping draft in `define-toscana-alert-service` during implementation.
+- `public-system-status` separates the short readiness check from the slower coverage query so the SSH status page can display both results.
 
 ## Impact
 

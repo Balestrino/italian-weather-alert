@@ -89,7 +89,6 @@ func HandlerWithOptions(origin string, options Options) (http.Handler, error) {
 	}
 	u.Path = ""
 	s := &server{origin: strings.TrimSuffix(u.String(), "/"), client: &http.Client{
-		Timeout:       4 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}, reads: newReads(options)}
 	mux := http.NewServeMux()
@@ -116,12 +115,12 @@ func (s *server) status(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Richiesta non valida. Riparti dalla prima pagina.", http.StatusBadRequest)
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), pageDeadline)
 	defer cancel()
 	p := page{Availability: "Non verificabile", LaterPage: query.Get("cursor") != ""}
 	// Reads are shared between visitors for a short interval; the page shows
 	// when the displayed read was made, not when this page was rendered.
-	availability := s.reads.shared(ctx, "health", func(readCtx context.Context) outcome {
+	availability := s.reads.shared(ctx, healthKey, func(readCtx context.Context) outcome {
 		var health struct {
 			Status string `json:"status"`
 		}

@@ -29,8 +29,10 @@ Open `http://127.0.0.1:8082/`. The page remains usable when that backend is offl
 
 The frontend requires no IWA database, storage, crawler or provider secrets. It
 only reads fixed public endpoints, does not follow redirects and does not proxy
-visitor-selected URLs. Page reads have a five-second total deadline, each HTTP
-request a four-second timeout and each successful response a 2 MiB size limit.
+visitor-selected URLs. The frontend allows four seconds for readiness and twelve
+seconds for each coverage read, including later pages. The two sequential
+reads have a seventeen-second page deadline. Each successful response
+remains limited to 2 MiB.
 
 ## Bounded backend reads
 
