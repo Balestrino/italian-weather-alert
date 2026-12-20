@@ -1,0 +1,9 @@
+[Unit]
+Description=Measure and expire IWA evidence for %i
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/iwa/storage.env
+ExecStart=/usr/bin/python3 ${IWA_STORAGE_SCRIPT} %i report
+ExecStart=/usr/bin/python3 ${IWA_STORAGE_SCRIPT} %i cleanup
+TimeoutStartSec=35min

@@ -29,3 +29,16 @@ func TestCalendarExpiryRejectsInvalidInput(t *testing.T) {
 		t.Fatal("zero retention accepted")
 	}
 }
+
+func TestRetentionBatch(t *testing.T) {
+	// A survivor protects a chain. A cycle cannot fit a one-version
+	// batch. An independent version can still make progress.
+	ids, n, blocked := retentionBatch([]int64{1, 2, 3, 4, 5}, map[int64][]int64{1: {2}, 2: {6}, 3: {4}, 4: {3}}, 1)
+	if n != 3 || blocked != 2 || len(ids) != 1 || ids[0] != 5 {
+		t.Fatalf("%v %d %d", ids, n, blocked)
+	}
+	ids, _, _ = retentionBatch([]int64{1, 2}, map[int64][]int64{1: {2}}, 1)
+	if len(ids) != 1 || ids[0] != 2 {
+		t.Fatalf("parent selected before dependent: %v", ids)
+	}
+}

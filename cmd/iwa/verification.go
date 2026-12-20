@@ -63,7 +63,7 @@ func executeVerification(ctx context.Context, pool *pgxpool.Pool, c config.Confi
 			slog.Error("storage configuration invalid")
 			return false
 		}
-		objects, storageErr := documents.NewS3(c.RustFSURL, sc.Bucket, sc.AccessKey, sc.SecretKey)
+		objects, storageErr := configuredStorage(c.RustFSURL, sc)
 		if storageErr != nil {
 			slog.Error("storage initialization failed")
 			return false

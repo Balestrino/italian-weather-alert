@@ -34,7 +34,7 @@ func seedOCR(ctx context.Context, pool *pgxpool.Pool, c config.Config) bool {
 		slog.Error("OCR seed inference configuration invalid")
 		return false
 	}
-	objects, err := documents.NewS3(c.RustFSURL, sc.Bucket, sc.AccessKey, sc.SecretKey)
+	objects, err := configuredStorage(c.RustFSURL, sc)
 	if err != nil {
 		slog.Error("OCR seed storage unavailable")
 		return false

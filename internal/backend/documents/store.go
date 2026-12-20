@@ -155,18 +155,30 @@ func (s *Store) Recover(ctx context.Context, id string) (Version, error) {
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return Version{}, err
 	}
-	for _, r := range a.Resources {
-		if r.Missing == "" {
-			if err = s.objects.Ensure(ctx, digest(r.Bytes), r.Bytes); err != nil {
-				return Version{}, ErrStorage
-			}
-		}
-	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return Version{}, err
 	}
 	defer tx.Rollback(ctx)
+	// Share the evidence guard through reference commit. A pending
+	// deletion cannot race a retry which has just verified the object.
+	if _, err = tx.Exec(ctx, "SELECT pg_advisory_xact_lock_shared(730026)"); err != nil {
+		return Version{}, err
+	}
+	for _, r := range a.Resources {
+		if r.Missing == "" {
+			if o, ok := s.objects.(interface {
+				EnsureResource(context.Context, string, []byte, string) error
+			}); ok {
+				err = o.EnsureResource(ctx, digest(r.Bytes), r.Bytes, r.MediaType)
+			} else {
+				err = s.objects.Ensure(ctx, digest(r.Bytes), r.Bytes)
+			}
+			if err != nil {
+				return Version{}, ErrStorage
+			}
+		}
+	}
 	var documentID int64
 	if err = tx.QueryRow(ctx, "SELECT document_id FROM retained_acquisitions WHERE id=$1", id).Scan(&documentID); err != nil {
 		return Version{}, err

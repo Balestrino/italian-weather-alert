@@ -122,6 +122,44 @@ func TestOCRReusePreservesProvenanceUntilDependentsExpire(t *testing.T) {
 	if err = process.FinishCall(ctx, processing.CallFinish{ID: call, FinishedAt: now, State: "received", Usage: processing.Usage{Status: "unavailable"}}); err != nil {
 		t.Fatal(err)
 	}
+	// Separate consumers ensure each edge is independently necessary.
+	checkpointConsumer := retain("segment", "segment", "segment")
+	reuseConsumer := retain("reuse", "reuse", "reuse")
+	if _, err = pool.Exec(ctx, "UPDATE retained_versions SET first_acquired_at=$1 WHERE id IN ($2,$3)", now.AddDate(0, 2, 0), checkpointConsumer.ID, reuseConsumer.ID); err != nil {
+		t.Fatal(err)
+	}
+	// Give segment and interpretation evidence separate expired origins.
+	segmentOrigin := retain("segment-origin", "segment-origin", "old segment")
+	reuseOrigin := retain("reuse-origin", "reuse-origin", "old reuse")
+	if _, err = pool.Exec(ctx, "UPDATE retained_versions SET first_acquired_at=$1 WHERE id IN ($2,$3)", now, segmentOrigin.ID, reuseOrigin.ID); err != nil {
+		t.Fatal(err)
+	}
+	seg := makeRun(segmentOrigin, "old-segment-run")
+	use := makeRun(checkpointConsumer, "segment-consumer-run")
+	old := makeRun(reuseOrigin, "old-reuse-run")
+	newer := makeRun(reuseConsumer, "reuse-consumer-run")
+	segAttempt, err := process.StartAttempt(ctx, processing.AttemptStart{RunID: seg.ID, StartedAt: now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	useAttempt, err := process.StartAttempt(ctx, processing.AttemptStart{RunID: use.ID, StartedAt: now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	segCall, err := process.StartCall(ctx, processing.CallStart{RunID: seg.ID, AttemptNumber: segAttempt.Number, Ordinal: 1, InputSHA256: identity.RequestSHA256, Provider: "fixture", RequestedModel: "model", StartedAt: now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, e := pool.Exec(ctx, query, args...); e != nil {
+			t.Fatal(e)
+		}
+	}
+	exec(`INSERT INTO processing_segment_checkpoints VALUES('classification',$1,$2,$3,'{}',now())`, catalog.ConfigurationVersionID, identity.RequestSHA256, segCall)
+	exec(`INSERT INTO processing_segment_checkpoint_uses VALUES($1,$2,1,'classification',$3,$4,true)`, use.ID, useAttempt.Number, catalog.ConfigurationVersionID, identity.RequestSHA256)
+	exec(`INSERT INTO interpretation_input_manifests SELECT r.id,v.document_id,'retention-source',$3,$4,'{}',true FROM processing_runs r JOIN retained_versions v ON v.id=r.document_version_id WHERE r.id IN($1,$2)`, old.ID, newer.ID, catalog.ConfigurationVersionID, identity.RequestSHA256)
+	exec(`INSERT INTO interpretation_reuse VALUES($1,$2,now())`, newer.ID, old.ID)
 	retention := NewRetention(pool, objects)
 	kept, err := retention.Cleanup(ctx, now.AddDate(0, 3, 1))
 	if err != nil || kept.DeletedVersions != 0 {
@@ -132,7 +170,7 @@ func TestOCRReusePreservesProvenanceUntilDependentsExpire(t *testing.T) {
 		t.Fatal("dependent evidence lost")
 	}
 	removed, err := retention.Cleanup(ctx, now.AddDate(0, 6, 0))
-	if err != nil || removed.DeletedVersions != 2 {
+	if err != nil || removed.DeletedVersions != 6 {
 		t.Fatalf("expired graph not removed: %#v %v", removed, err)
 	}
 	var remaining int

@@ -40,48 +40,7 @@ func (o *retentionObjects) Delete(_ context.Context, hash string) error {
 }
 
 func TestRetentionCalendarPolicyProtectionCessationAndRetry(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-	defer cancel()
-	pool := domainTestDB(t)
-	migrations := []func(context.Context, *pgxpool.Pool) error{
-		registry.Migrate, documents.Migrate, jobs.Migrate, processing.Migrate,
-		acquisition.Migrate, ocr.Migrate, classification.Migrate, extraction.Migrate,
-		linking.Migrate, embedding.Migrate, interpretation.Migrate, Migrate,
-		MigrateGeography, MigrateTemporal, MigrateQuality, MigrateRetention,
-	}
-	for _, migrate := range migrations {
-		if err := migrate(ctx, pool); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := MigrateRetention(ctx, pool); err != nil {
-		t.Fatalf("idempotent retention migration: %v", err)
-	}
-
-	now := time.Date(2026, 1, 31, 10, 30, 0, 0, time.UTC)
-	reg := registry.New(pool)
-	evidence := registry.Evidence{URL: "https://calcinaia.example/terms", Locator: "retention fixture", ObservedAt: now}
-	for _, err := range []error{
-		reg.CreateAuthority(ctx, registry.Authority{ID: "retention-authority", Name: "Comune", OfficialURL: "https://calcinaia.example"}),
-		reg.CreateChannel(ctx, registry.Channel{ID: "retention-channel", PublisherID: "retention-authority", Platform: "municipal-site", URL: "https://calcinaia.example"}),
-		reg.CreateSource(ctx, registry.Source{ID: "retention-source", AuthorityID: "retention-authority", ChannelID: "retention-channel", ProductID: "municipal", Territory: "050004"}, registry.Configuration{URL: "https://calcinaia.example", Sections: []string{"https://calcinaia.example/notices"}, AccessMethod: "fixture", Attribution: "fixture", Policy: registry.Policy{Evidence: &evidence, CollectionPermitted: true, RetentionPermitted: true}}, "test"),
-	} {
-		if err != nil {
-			t.Fatal(err)
-		}
-	}
-	objects := &retentionObjects{domainObjects: &domainObjects{items: map[string][]byte{}}}
-	documentsStore := documents.New(pool, objects)
-	retain := func(id, path, body string) documents.Version {
-		t.Helper()
-		url := "https://calcinaia.example/notices/" + path
-		version, err := documentsStore.Retain(ctx, documents.Acquisition{ID: id, SourceID: "retention-source", Configuration: 1, URL: url, Metadata: json.RawMessage(`{}`), Resources: []documents.Resource{{URL: url, Role: "original", Required: true, SourceID: "retention-source", Configuration: 1, MediaType: "text/html", Bytes: []byte(body)}}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return version
-	}
-
+	ctx, pool, objects, retain, now := retentionFixture(t)
 	ordinary := retain("ordinary-first", "ordinary", "ordinary old notice")
 	unchanged := retain("ordinary-unchanged", "ordinary", "ordinary old notice")
 	if unchanged.ID != ordinary.ID || !unchanged.FirstAcquiredAt.Equal(ordinary.FirstAcquiredAt) {
@@ -225,5 +184,197 @@ func seedRetentionDependencyGraph(t *testing.T, ctx context.Context, pool *pgxpo
 	}
 	if err := New(pool).BindExtraction(ctx, measureID, extractionRun, 1); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func retentionFixture(t *testing.T) (context.Context, *pgxpool.Pool, *retentionObjects, func(string, string, string) documents.Version, time.Time) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	t.Cleanup(cancel)
+	pool := domainTestDB(t)
+	migrations := []func(context.Context, *pgxpool.Pool) error{
+		registry.Migrate, documents.Migrate, jobs.Migrate, processing.Migrate,
+		acquisition.Migrate, ocr.Migrate, classification.Migrate, extraction.Migrate,
+		linking.Migrate, embedding.Migrate, interpretation.Migrate, Migrate,
+		MigrateGeography, MigrateTemporal, MigrateQuality, MigrateRetention,
+	}
+	for _, migrate := range migrations {
+		if err := migrate(ctx, pool); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := MigrateRetention(ctx, pool); err != nil {
+		t.Fatalf("idempotent retention migration: %v", err)
+	}
+
+	now := time.Date(2026, 1, 31, 10, 30, 0, 0, time.UTC)
+	reg := registry.New(pool)
+	evidence := registry.Evidence{URL: "https://calcinaia.example/terms", Locator: "retention fixture", ObservedAt: now}
+	for _, err := range []error{
+		reg.CreateAuthority(ctx, registry.Authority{ID: "retention-authority", Name: "Comune", OfficialURL: "https://calcinaia.example"}),
+		reg.CreateChannel(ctx, registry.Channel{ID: "retention-channel", PublisherID: "retention-authority", Platform: "municipal-site", URL: "https://calcinaia.example"}),
+		reg.CreateSource(ctx, registry.Source{ID: "retention-source", AuthorityID: "retention-authority", ChannelID: "retention-channel", ProductID: "municipal", Territory: "050004"}, registry.Configuration{URL: "https://calcinaia.example", Sections: []string{"https://calcinaia.example/notices"}, AccessMethod: "fixture", Attribution: "fixture", Policy: registry.Policy{Evidence: &evidence, CollectionPermitted: true, RetentionPermitted: true}}, "test"),
+	} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	objects := &retentionObjects{domainObjects: &domainObjects{items: map[string][]byte{}}}
+	documentsStore := documents.New(pool, objects)
+	retain := func(id, path, body string) documents.Version {
+		t.Helper()
+		url := "https://calcinaia.example/notices/" + path
+		version, err := documentsStore.Retain(ctx, documents.Acquisition{ID: id, SourceID: "retention-source", Configuration: 1, URL: url, Metadata: json.RawMessage(`{}`), Resources: []documents.Resource{{URL: url, Role: "original", Required: true, SourceID: "retention-source", Configuration: 1, MediaType: "text/html", Bytes: []byte(body)}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return version
+	}
+
+	return ctx, pool, objects, retain, now
+}
+
+func TestRetentionProtectedReferences(t *testing.T) {
+	ctx, pool, objects, retain, _ := retentionFixture(t)
+	reviewed := retain("reviewed", "reviewed", "shared")
+	retain("other", "other", "independent")
+	retain("shared", "shared", "shared")
+	// Install only the relevant optional foreign keys on the synthetic schema.
+	if _, err := pool.Exec(ctx, `CREATE TABLE observation_reviews(version_id bigint REFERENCES retained_versions(id));
+ CREATE TABLE domain_regional_projections(document_version_id bigint REFERENCES retained_versions(id));
+ CREATE TABLE diagnostic_dpc_comparisons(dpc_version_id bigint REFERENCES retained_versions(id),regional_version_id bigint REFERENCES retained_versions(id))`); err != nil {
+		t.Fatal(err)
+	}
+	for _, table := range []string{"observation_reviews", "domain_regional_projections"} {
+		if _, err := pool.Exec(ctx, "INSERT INTO "+table+" VALUES($1)", reviewed.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := NewRetention(pool, objects)
+	at := time.Now().AddDate(1, 0, 0)
+	preview, err := NewRetention(pool, nil).Preview(ctx, at)
+	if err != nil || preview.Reasons["review"] != 1 || preview.Reasons["projection"] != 1 || preview.Protected != 1 || preview.Selected != 2 || preview.UniqueObjects != 1 || preview.OriginalBytes != 11 {
+		t.Fatalf("preview %+v %v", preview, err)
+	}
+	var runs int
+	if err = pool.QueryRow(ctx, "SELECT count(*) FROM retention_cleanup_runs").Scan(&runs); err != nil || runs != 0 {
+		t.Fatal("preview recorded a run", err)
+	}
+	// A new, unknown FK must abort without draining the object queue.
+	if _, e := pool.Exec(ctx, `CREATE TABLE unhandled_ref(id bigint REFERENCES retained_versions(id)); INSERT INTO unhandled_ref SELECT id FROM retained_versions`); e != nil {
+		t.Fatal(e)
+	}
+	if _, e := r.Cleanup(ctx, at); e == nil || len(objects.items) != 2 {
+		t.Fatal("unexpected dependency did not roll back", e)
+	}
+	if _, e := pool.Exec(ctx, "DROP TABLE unhandled_ref"); e != nil {
+		t.Fatal(e)
+	}
+	result, err := r.Cleanup(ctx, at)
+	if err != nil || result.DeletedVersions != 2 || result.ExpiredOriginalBytes != preview.OriginalBytes || result.DeletedObjects != 1 || len(objects.items) != 1 {
+		t.Fatalf("cleanup %v, %v, remaining objects %d", result, err, len(objects.items))
+	}
+}
+
+func TestRetentionReacquisition(t *testing.T) {
+	ctx, pool, objects, retain, _ := retentionFixture(t)
+	v := retain("hold", "hold", "held")
+	retain("before", "before", "again")
+	r := NewRetention(pool, objects)
+	at := time.Now().UTC().AddDate(1, 0, 0)
+	if p, e := r.Preview(ctx, at); e != nil || p.Selected != 2 {
+		t.Fatal(p, e)
+	}
+	if err := r.Protect(ctx, v.ID, "test", "hold", nil, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	objects.failures = 1
+	if result, e := r.Cleanup(ctx, at); e != nil || result.PendingObjects != 1 || result.DeletedVersions != 1 {
+		t.Fatal(result, e)
+	}
+	if p, e := r.Preview(ctx, at); e != nil || p.PendingRetries != 1 || p.Selected != 0 {
+		t.Fatal(p, e)
+	}
+	// Pause after the object write while the database reference is still
+	// uncommitted. Cleanup must not claim the pending hash in that window.
+	blocker := &pausedObjects{retentionObjects: objects, ready: make(chan struct{}), resume: make(chan struct{})}
+	store := documents.New(pool, blocker)
+	url := "https://calcinaia.example/notices/after"
+	if err := store.Stage(ctx, documents.Acquisition{ID: "after", SourceID: "retention-source", Configuration: 1, URL: url, Metadata: json.RawMessage(`{}`), Resources: []documents.Resource{{URL: url, Role: "original", Required: true, SourceID: "retention-source", Configuration: 1, MediaType: "text/html", Bytes: []byte("again")}}}); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	var again documents.Version
+	go func() { var err error; again, err = store.Recover(ctx, "after"); done <- err }()
+	select {
+	case <-blocker.ready:
+	case err := <-done:
+		t.Fatal("recovery failed early", err)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	short, cancel := context.WithTimeout(ctx, 150*time.Millisecond)
+	_, lockedErr := r.Cleanup(short, time.Now())
+	cancel()
+	close(blocker.resume)
+	if err := <-done; err != nil || lockedErr == nil {
+		t.Fatal("uncoordinated recovery", err, lockedErr)
+	}
+	if result, e := r.Cleanup(ctx, time.Now()); e != nil || result.CancelledObjects != 1 || result.PendingObjects != 0 {
+		t.Fatal(result, e)
+	}
+	data, e := documents.New(pool, objects).Read(ctx, again.ID, "https://calcinaia.example/notices/after")
+	if e != nil || string(data) != "again" {
+		t.Fatal("reacquired object lost", e)
+	}
+}
+
+func TestRetentionTimeoutAndRetryBound(t *testing.T) {
+	ctx, pool, objects, retain, _ := retentionFixture(t)
+	v := retain("phase", "phase", "phase")
+	if _, e := pool.Exec(ctx, `INSERT INTO domain_operational_phases(id,document_version_id,source_id,municipality_istat,authority_id,publisher_id,platform,phase) VALUES('phase',$1,'retention-source','050004','retention-authority','retention-authority','test','phase')`, v.ID); e != nil {
+		t.Fatal(e)
+	}
+	r := NewRetention(pool, objects)
+	at := time.Now().UTC().AddDate(1, 0, 0)
+	if p, e := r.Preview(ctx, at); e != nil || p.Reasons["phase"] != 1 {
+		t.Fatal(p, e)
+	}
+	result, e := r.Cleanup(ctx, at)
+	if e != nil {
+		t.Fatal(e)
+	}
+	_, e = pool.Exec(ctx, `INSERT INTO retention_pending_objects(hash,object_key,first_cleanup_run_id,queued_at)
+ SELECT lpad(to_hex(n),64,'0'),n::text,$1,clock_timestamp() FROM generate_series(1,$2::integer) n`, result.RunID, objectLimit+1)
+	if e != nil {
+		t.Fatal(e)
+	}
+	stopped, cancel := context.WithTimeout(ctx, 0)
+	defer cancel()
+	if _, e = r.Cleanup(stopped, at); e == nil {
+		t.Fatal("expired context ignored")
+	}
+	if result, e = r.Cleanup(ctx, at); e != nil || result.DeletedObjects != objectLimit || result.PendingObjects != 1 {
+		t.Fatal(result, e)
+	}
+	if result, e = r.Cleanup(ctx, at); e != nil || result.DeletedObjects != 1 || result.PendingObjects != 0 {
+		t.Fatal(result, e)
+	}
+}
+
+type pausedObjects struct {
+	*retentionObjects
+	ready, resume chan struct{}
+}
+
+func (o *pausedObjects) Ensure(ctx context.Context, h string, b []byte) error {
+	if err := o.retentionObjects.Ensure(ctx, h, b); err != nil {
+		return err
+	}
+	close(o.ready)
+	select {
+	case <-o.resume:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
 	}
 }

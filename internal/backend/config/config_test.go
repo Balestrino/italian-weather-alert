@@ -174,10 +174,20 @@ func TestStorageSecretsAreSeparate(t *testing.T) {
 	t.Setenv("IWA_RUSTFS_ACCESS_KEY_FILE", path)
 	t.Setenv("IWA_RUSTFS_SECRET_KEY_FILE", path)
 	t.Setenv("IWA_RUSTFS_BUCKET", "")
+	t.Setenv("IWA_COMPRESS_ORIGINALS", "")
 	c, err := LoadStorage()
-	if err != nil || c.Bucket != "iwa-originals" || c.SecretKey != "private-storage-fixture" {
+	if err != nil || c.Compress || c.Bucket != "iwa-originals" || c.SecretKey != "private-storage-fixture" {
 		t.Fatal("storage configuration rejected")
 	}
+	t.Setenv("IWA_COMPRESS_ORIGINALS", "true")
+	if c, e := LoadStorage(); e != nil || !c.Compress {
+		t.Fatal(c.Compress, e)
+	}
+	t.Setenv("IWA_COMPRESS_ORIGINALS", "invalid")
+	if _, e := LoadStorage(); e == nil {
+		t.Fatal("invalid setting accepted")
+	}
+	t.Setenv("IWA_COMPRESS_ORIGINALS", "false")
 	t.Setenv("IWA_RUSTFS_SECRET_KEY_FILE", "/private-storage-fixture/missing")
 	if _, err = LoadStorage(); err == nil || strings.Contains(err.Error(), "private-storage-fixture") {
 		t.Fatal("storage secret path exposed")

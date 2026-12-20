@@ -92,7 +92,7 @@ func prepareInterpretations(ctx context.Context, pool *pgxpool.Pool, c config.Co
 	if e != nil {
 		return false
 	}
-	objects, e := documents.NewS3(c.RustFSURL, sc.Bucket, sc.AccessKey, sc.SecretKey)
+	objects, e := configuredStorage(c.RustFSURL, sc)
 	if e != nil {
 		return false
 	}

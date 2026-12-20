@@ -453,3 +453,87 @@ func execSQL(ctx context.Context, pool *pgxpool.Pool, t *testing.T, sql string) 
 		t.Fatal(err)
 	}
 }
+
+func TestStorageConversionRecovery(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	pool, _ := testDB(t)
+	s, _ := testObjects(t)
+	must := func(e error) {
+		t.Helper()
+		if e != nil {
+			t.Fatal(e)
+		}
+	}
+	execSQL(ctx, pool, t, `
+ CREATE TABLE retained_objects(hash text primary key, byte_size bigint);
+ CREATE TABLE retained_resources(object_hash text,media_type text);
+ CREATE TABLE retention_pending_objects(hash text primary key);
+ CREATE TABLE storage_conversion_journal(singleton boolean primary key default true,hash text,original bytea,target text);
+ `)
+	raw := bytes.Repeat([]byte("retained original"), 1000)
+	h := digest(raw)
+	must(s.Ensure(ctx, h, raw))
+	_, err := pool.Exec(ctx, "INSERT INTO retained_objects VALUES($1,$2)", h, len(raw))
+	must(err)
+	_, err = pool.Exec(ctx, "INSERT INTO retained_resources VALUES($1,'text/html'),($1,'text/html')", h)
+	must(err)
+	inv, err := s.Inventory(ctx, pool)
+	must(err)
+	if inv.OriginalBytes != int64(len(raw)) || inv.Objects != 1 || inv.StoredBytes != inv.OriginalBytes {
+		t.Fatal(inv)
+	}
+	run := func(mode string) Conversion {
+		t.Helper()
+		v, err := s.Convert(ctx, pool, mode, "", 1<<30)
+		must(err)
+		return v
+	}
+	if _, err = s.Convert(ctx, pool, "gzip", "", 1); err == nil {
+		t.Fatal("insufficient space accepted")
+	}
+	_, err = pool.Exec(ctx, "INSERT INTO retention_pending_objects VALUES($1)", h)
+	must(err)
+	if run("preview-gzip").Scanned != 0 {
+		t.Fatal("pending hash selected")
+	}
+	execSQL(ctx, pool, t, "DELETE FROM retention_pending_objects")
+	if p := run("preview-gzip"); p.Changes != 1 || p.BeforeBytes != int64(len(raw)) || p.AfterBytes >= p.BeforeBytes {
+		t.Fatal(p)
+	}
+	if p := run("gzip"); p.Changes != 1 || !p.Done {
+		t.Fatal(p)
+	}
+	if p := run("gzip"); p.Changes != 0 {
+		t.Fatal(p)
+	}
+	if p := run("raw"); p.Changes != 1 {
+		t.Fatal(p)
+	}
+	// Reproduce process death on both sides of replacement, before
+	// acknowledgement, and a lost live key with a durable recovery copy.
+	for _, stage := range []string{"before", "after", "missing"} {
+		_, err = pool.Exec(ctx, "INSERT INTO storage_conversion_journal(hash,original,target) VALUES($1,$2,'gzip')", h, raw)
+		must(err)
+		switch stage {
+		case "after":
+			body, f, e := conversionBody(raw, "gzip")
+			must(e)
+			must(s.replace(ctx, h, int64(len(raw)), body, f))
+		case "missing":
+			must(s.Delete(ctx, h))
+		}
+		if p := run("gzip"); !p.Resumed || p.Changes != 0 {
+			t.Fatal(stage, p)
+		}
+		got, f, _, e := s.read(ctx, h, int64(len(raw)))
+		must(e)
+		if f != gzipFormat || !bytes.Equal(got, raw) {
+			t.Fatal(stage)
+		}
+		run("raw")
+	}
+	if p := run("preview-raw"); p.Changes != 0 {
+		t.Fatal(p)
+	}
+}

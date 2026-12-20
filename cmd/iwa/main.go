@@ -68,8 +68,10 @@ func run() bool {
 	equivalenceCommand := len(os.Args) == 4 && os.Args[1] == "interpretation-equivalence-backfill"
 	previewCommand := len(os.Args) == 4 && os.Args[1] == "preview"
 	backupResultCommand := len(os.Args) == 6 && os.Args[1] == "backup-result"
+	storageMaintenance := len(os.Args) == 2 && os.Args[1] == "storage-inventory" || len(os.Args) == 5 && os.Args[1] == "storage-convert"
+	retentionPreview := len(os.Args) == 3 && os.Args[1] == "retention-cleanup" && os.Args[2] == "--dry-run"
 	retentionPolicyCommand := len(os.Args) == 3 && os.Args[1] == "retention-policy"
-	if (!controlRequested && !reportCommand && !verificationCommand && !projectCommand && !zonesCommand && !preflightCommand && !pendingArchiveCommand && !archiveCommand && !seedCommand && !equivalenceCommand && !previewCommand && !retentionPolicyCommand && !backupResultCommand && len(os.Args) > 2) || (len(os.Args) == 2 && !controlRequested && !reportCommand && os.Args[1] != "check" && os.Args[1] != "inference-catalog-check" && os.Args[1] != "migrate" && os.Args[1] != "storage-init" && os.Args[1] != "storage-recover" && os.Args[1] != "retention-cleanup" && os.Args[1] != "worker" && os.Args[1] != "backup-worker") {
+	if !storageMaintenance && ((!controlRequested && !reportCommand && !verificationCommand && !projectCommand && !zonesCommand && !preflightCommand && !pendingArchiveCommand && !archiveCommand && !seedCommand && !equivalenceCommand && !previewCommand && !retentionPolicyCommand && !retentionPreview && !backupResultCommand && len(os.Args) > 2) || (len(os.Args) == 2 && !controlRequested && !reportCommand && os.Args[1] != "check" && os.Args[1] != "inference-catalog-check" && os.Args[1] != "migrate" && os.Args[1] != "storage-init" && os.Args[1] != "storage-recover" && os.Args[1] != "retention-cleanup" && os.Args[1] != "worker" && os.Args[1] != "backup-worker")) {
 		slog.Error("unknown command")
 		return false
 	}
@@ -356,7 +358,7 @@ func run() bool {
 				slog.Error("backup source configuration invalid")
 				return false
 			}
-			objects, err := documents.NewS3(c.RustFSURL, sc.Bucket, sc.AccessKey, sc.SecretKey)
+			objects, err := configuredStorage(c.RustFSURL, sc)
 			if err != nil {
 				slog.Error("backup source initialization failed")
 				return false
@@ -404,6 +406,47 @@ func run() bool {
 		slog.Info("backup result recorded")
 		return true
 	}
+	if storageMaintenance {
+		if c.Role != "admin" {
+			slog.Error("storage maintenance requires the admin role")
+			return false
+		}
+		sc, err := config.LoadStorage()
+		if err != nil {
+			slog.Error("storage configuration invalid")
+			return false
+		}
+		objects, err := configuredStorage(c.RustFSURL, sc)
+		if err != nil {
+			slog.Error("storage initialization failed")
+			return false
+		}
+		op, cancel := context.WithTimeout(ctx, 10*time.Minute)
+		defer cancel()
+		if os.Args[1] == "storage-inventory" {
+			report, err := objects.Inventory(op, pool)
+			if err != nil {
+				slog.Error("inventory unavailable")
+				return false
+			}
+			return json.NewEncoder(os.Stdout).Encode(report) == nil
+		}
+		after := os.Args[3]
+		if after == "-" {
+			after = ""
+		}
+		available, err := strconv.ParseInt(os.Args[4], 10, 64)
+		if err != nil || available < 0 {
+			slog.Error("invalid available space")
+			return false
+		}
+		report, err := objects.Convert(op, pool, os.Args[2], after, available)
+		if err != nil {
+			slog.Error("storage conversion failed", "resumed", report.Resumed)
+			return false
+		}
+		return json.NewEncoder(os.Stdout).Encode(report) == nil
+	}
 	if retentionPolicyCommand {
 		if c.Role != "admin" {
 			slog.Error("retention policy change requires the admin role")
@@ -422,17 +465,27 @@ func run() bool {
 		slog.Info("retention policy changed", "version", policy.ID, "months", policy.Months)
 		return true
 	}
-	if len(os.Args) == 2 && os.Args[1] == "retention-cleanup" {
+	if retentionPreview || len(os.Args) == 2 && os.Args[1] == "retention-cleanup" {
 		if c.Role != "admin" {
 			slog.Error("retention cleanup requires the admin role")
 			return false
+		}
+		if retentionPreview {
+			previewCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+			defer cancel()
+			report, err := domain.NewRetention(pool, nil).Preview(previewCtx, time.Now())
+			if err != nil {
+				slog.Error("retention preview failed")
+				return false
+			}
+			return json.NewEncoder(os.Stdout).Encode(report) == nil
 		}
 		sc, loadErr := config.LoadStorage()
 		if loadErr != nil {
 			slog.Error("storage configuration invalid")
 			return false
 		}
-		objects, storageErr := documents.NewS3(c.RustFSURL, sc.Bucket, sc.AccessKey, sc.SecretKey)
+		objects, storageErr := configuredStorage(c.RustFSURL, sc)
 		if storageErr != nil {
 			slog.Error("storage initialization failed")
 			return false
@@ -444,8 +497,8 @@ func run() bool {
 			slog.Error("retention cleanup failed")
 			return false
 		}
-		slog.Info("retention cleanup complete", "run", result.RunID, "deleted_versions", result.DeletedVersions, "deleted_objects", result.DeletedObjects, "failed_objects", result.FailedObjects, "pending_objects", result.PendingObjects)
-		return result.FailedObjects == 0
+		slog.Info("retention cleanup complete", "run", result.RunID, "deleted_versions", result.DeletedVersions, "deleted_objects", result.DeletedObjects, "failed_objects", result.FailedObjects, "pending_objects", result.PendingObjects, "cancelled", result.CancelledObjects, "deferred", result.Deferred, "oversized", result.Oversized)
+		return json.NewEncoder(os.Stdout).Encode(result) == nil && result.FailedObjects == 0
 	}
 	if len(os.Args) == 2 && (os.Args[1] == "storage-init" || os.Args[1] == "storage-recover") {
 		if c.Role != "admin" {
@@ -457,7 +510,7 @@ func run() bool {
 			slog.Error("storage configuration invalid")
 			return false
 		}
-		objects, err := documents.NewS3(c.RustFSURL, sc.Bucket, sc.AccessKey, sc.SecretKey)
+		objects, err := configuredStorage(c.RustFSURL, sc)
 		if err != nil {
 			slog.Error("storage initialization failed")
 			return false
@@ -502,7 +555,7 @@ func run() bool {
 			slog.Error("storage configuration invalid")
 			return false
 		}
-		objects, storageErr := documents.NewS3(c.RustFSURL, sc.Bucket, sc.AccessKey, sc.SecretKey)
+		objects, storageErr := configuredStorage(c.RustFSURL, sc)
 		if storageErr != nil {
 			slog.Error("storage initialization failed")
 			return false
@@ -536,7 +589,7 @@ func run() bool {
 			slog.Error("storage configuration invalid")
 			return false
 		}
-		objects, err := documents.NewS3(c.RustFSURL, sc.Bucket, sc.AccessKey, sc.SecretKey)
+		objects, err := configuredStorage(c.RustFSURL, sc)
 		if err != nil {
 			slog.Error("storage initialization failed")
 			return false
@@ -876,7 +929,7 @@ func run() bool {
 			slog.Error("public copy storage configuration invalid")
 			return false
 		}
-		objects, storageErr := documents.NewS3(c.RustFSURL, storage.Bucket, storage.AccessKey, storage.SecretKey)
+		objects, storageErr := configuredStorage(c.RustFSURL, storage)
 		if storageErr != nil {
 			slog.Error("public copy storage initialization failed")
 			return false
@@ -897,7 +950,7 @@ func run() bool {
 			slog.Error("admin storage configuration invalid")
 			return false
 		}
-		objects, storageErr := documents.NewS3(c.RustFSURL, storage.Bucket, storage.AccessKey, storage.SecretKey)
+		objects, storageErr := configuredStorage(c.RustFSURL, storage)
 		if storageErr != nil {
 			slog.Error("admin storage initialization failed")
 			return false
@@ -921,4 +974,12 @@ func run() bool {
 	}
 	slog.Info("service stopped", "role", c.Role)
 	return true
+}
+
+func configuredStorage(endpoint string, sc config.Storage) (*documents.S3, error) {
+	s, err := documents.NewS3(endpoint, sc.Bucket, sc.AccessKey, sc.SecretKey)
+	if err != nil {
+		return nil, err
+	}
+	return s.WithCompression(sc.Compress), nil
 }

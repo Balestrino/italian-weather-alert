@@ -89,9 +89,16 @@ try:
         assert request(urls['admin']+'/admin/status', method, {'Origin': urls['public']})[0] == 403
         for path in ('/admin/', '/admin/sources', '/admin/config', '/admin/reprocess', '/admin/notifications', '/admin/backups', '/admin/processing-evaluations', '/config'):
             assert request(urls['public']+path, method)[0] == 404
+    # Exercise the read-only preview against the full migrated schema
+    # without access to object credentials or a functioning S3 endpoint.
+    subprocess.run([str(root / 'bin/iwa'), 'migrate'], env=env, check=True, timeout=40)
+    preview_env = dict(env, IWA_RUSTFS_ACCESS_KEY_FILE='', IWA_RUSTFS_SECRET_KEY_FILE='')
+    preview = subprocess.check_output([str(root / 'bin/iwa'), 'retention-cleanup', '--dry-run'],
+                                      env=preview_env, timeout=10)
+    assert json.loads(preview)['Selected'] == 0
     # Exercise the real executable's role checks, including configuration writes.
     public_env = dict(env, IWA_ROLE='public', IWA_LISTEN=urls['public'].removeprefix('http://'))
-    for args in (['report-preview'], ['report-status'], ['interpretation-preflight', '0', '1'], ['migrate'], ['documents-archive-pending', '2026-01-01T00:00:00Z', 'test'], ['jobs-archive', '2026-01-01T00:00:00Z', 'test'], ['inference-catalog-check'], ['storage-init'], ['storage-recover'], ['retention-policy', '2'], ['retention-cleanup'], ['preview', 'fixture', '1'], ['backup-result', 'fixture', 'run', 'failed', '2026-01-01T00:00:00Z']):
+    for args in (['report-preview'], ['report-status'], ['interpretation-preflight', '0', '1'], ['migrate'], ['documents-archive-pending', '2026-01-01T00:00:00Z', 'test'], ['jobs-archive', '2026-01-01T00:00:00Z', 'test'], ['inference-catalog-check'], ['storage-inventory'], ['storage-convert','preview-gzip','-','0'], ['storage-init'], ['storage-recover'], ['retention-policy', '2'], ['retention-cleanup'], ['retention-cleanup','--dry-run'], ['preview', 'fixture', '1'], ['backup-result', 'fixture', 'run', 'failed', '2026-01-01T00:00:00Z']):
         result = subprocess.run([str(root / 'bin/iwa'), *args], env=public_env, capture_output=True, timeout=8)
         assert result.returncode != 0 and b'admin role' in result.stderr, 'public command bypassed administrative role'
         responses.extend((result.stdout, result.stderr))

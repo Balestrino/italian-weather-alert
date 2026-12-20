@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily IWA evidence maintenance for %i
+
+[Timer]
+OnCalendar=*-*-* 00:00:00 UTC
+Persistent=false
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

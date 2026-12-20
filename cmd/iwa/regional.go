@@ -27,7 +27,7 @@ func projectRegionalVersion(ctx context.Context, pool *pgxpool.Pool, c config.Co
 		slog.Error("storage configuration invalid")
 		return false
 	}
-	objects, err := documents.NewS3(c.RustFSURL, sc.Bucket, sc.AccessKey, sc.SecretKey)
+	objects, err := configuredStorage(c.RustFSURL, sc)
 	if err != nil {
 		slog.Error("storage initialization failed")
 		return false

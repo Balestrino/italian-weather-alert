@@ -18,6 +18,7 @@ import (
 	"github.com/Balestrino/italian-weather-alert/internal/backend/registry"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/minio/minio-go/v7"
+	"github.com/minio/minio-go/v7/pkg/credentials"
 	"io"
 	"net"
 	"os"
@@ -221,13 +222,30 @@ func TestConsistentBundleScheduleTransferAndFailure(t *testing.T) {
 		{URL: "https://comune.example/notice", Role: "original", Required: true, SourceID: "municipal", Configuration: 1, MediaType: "text/html", Bytes: []byte("retained notice")},
 		{URL: "https://comune.example/order.pdf", Role: "attachment", Required: true, SourceID: "municipal", Configuration: 1, MediaType: "application/pdf", Bytes: []byte("synthetic ordinance")},
 	}}
+	objects = objects.WithCompression(true)
 	docs := documents.New(pool, objects)
 	v, err := docs.Retain(ctx, acquisition)
 	must(err)
 	acquisition.ID = "second"
-	acquisition.Resources[0].Bytes = []byte("changed notice")
-	_, err = docs.Retain(ctx, acquisition)
+	acquisition.Resources[0].Bytes = bytes.Repeat([]byte("changed notice"), 1024)
+	must(docs.Stage(ctx, acquisition))
+	changed, e := docs.Recover(ctx, acquisition.ID)
+	must(e)
+	exact, e := documents.New(pool, objects.WithCompression(false)).Read(ctx, changed.ID, acquisition.Resources[0].URL)
+	must(e)
+	if !bytes.Equal(exact, acquisition.Resources[0].Bytes) {
+		t.Fatal("mixed-format reader lost original")
+	}
+	encoded := sha256.Sum256(acquisition.Resources[0].Bytes)
+	// Confirm the readback and subsequent backup exercise an encoded object.
+	client, err := minio.New(strings.TrimPrefix(c.Endpoint, "http://"), &minio.Options{Creds: credentials.NewStaticV4(c.AccessKey, c.SecretKey, ""), Region: c.Region})
 	must(err)
+	key := hex.EncodeToString(encoded[:])
+	info, err := client.StatObject(ctx, "iwa-test-originals", "sha256/"+key[:2]+"/"+key, minio.StatObjectOptions{})
+	must(err)
+	if info.Size >= int64(len(acquisition.Resources[0].Bytes)) {
+		t.Fatal("expected compressed HTML")
+	}
 	acquisition.ID = "staged"
 	acquisition.Resources[0].Bytes = []byte("staged bytes survive in database")
 	must(docs.Stage(ctx, acquisition))
@@ -267,6 +285,9 @@ func TestConsistentBundleScheduleTransferAndFailure(t *testing.T) {
 	must(dest.Publish(ctx, b, time.Now()))
 	remote, err := dest.client.GetObject(ctx, c.Bucket, dest.key(id, ".tar"), minio.GetObjectOptions{})
 	must(err)
+	restored, err := documents.NewS3(c.Endpoint, "iwa-restored", c.AccessKey, c.SecretKey)
+	must(err)
+	must(restored.Initialize(ctx))
 	tr := tar.NewReader(remote)
 	var db []byte
 	count := 0
@@ -282,6 +303,8 @@ func TestConsistentBundleScheduleTransferAndFailure(t *testing.T) {
 		case h.Name == "postgres.dump":
 			db = raw
 		case strings.HasPrefix(h.Name, "objects/"):
+			hash := filepath.Base(h.Name)
+			must(restored.Ensure(ctx, hash, raw))
 			count++
 		case h.Name == "manifest.json":
 			var manifest Manifest
@@ -306,6 +329,25 @@ func TestConsistentBundleScheduleTransferAndFailure(t *testing.T) {
 	must(err)
 	if strings.TrimSpace(string(out)) != "2|3|1|1|4" {
 		t.Fatalf("recovered graph: %s", out)
+	}
+	for _, o := range b.Manifest.Objects {
+		before, e := objects.Read(ctx, o.Hash, o.Size)
+		must(e)
+		after, e := restored.Read(ctx, o.Hash, o.Size)
+		must(e)
+		if !bytes.Equal(before, after) {
+			t.Fatal("restored original changed")
+		}
+	}
+	const versions = "SELECT id,content_hash,first_acquired_at FROM retained_versions ORDER BY id LIMIT 2"
+	for i, dbName := range []string{"iwa", "restored"} {
+		rows, e := exec.CommandContext(ctx, "docker", "exec", name, "psql", "-U", "iwa", "-d", dbName, "-Atc", versions).Output()
+		must(e)
+		if i == 0 {
+			out = rows
+		} else if !bytes.Equal(out, rows) {
+			t.Fatal("version history changed")
+		}
 	}
 	// Missing or corrupt originals cannot produce a successful bundle.
 	must(objects.Delete(ctx, v.Resources[0].Hash))
