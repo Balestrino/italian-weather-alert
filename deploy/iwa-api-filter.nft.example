@@ -1,0 +1,17 @@
+# Replace the example addresses and check the interface and port before use.
+define server = 192.0.2.1
+define readers = { 192.0.2.2, 192.0.2.3 }
+
+# Replace only this table in one transaction. Filter before Docker DNAT.
+destroy table inet iwa_api
+table inet iwa_api {
+    chain ingress {
+        type filter hook prerouting priority dstnat - 10; policy accept;
+        iifname != "lo" tcp dport 8080 fib daddr type local jump readers_only
+    }
+
+    chain readers_only {
+        iifname "wt0" ip daddr $server ip saddr $readers counter return
+        counter drop
+    }
+}

@@ -20,19 +20,20 @@
 
 ## 4. Private routing and rehearsal
 
-- [ ] 4.1 Verify the operator group, effective access policies, DNS, trusted TLS and renewal path. Record privately which proxy can reach the loopback upstream and preserve Host. Keep direct access pending if neither route in the design qualifies.
+- [ ] 4.1 Verify the two reader identities, effective NetBird policies and DNS from both clients. Check operator SSH policy separately.
 - [x] 4.2 Rehearse on a disposable stack with synthetic settings. Verify authorized requests succeed, rejected requests have no effect, removing the route leaves SSH access usable and no wildcard listener is added.
-- [ ] 4.3 Compare the candidate with the running admin revision and confirm schema compatibility without enabling unrelated changes. Verify a separate operator workstation can use an SSH tunnel over NetBird before changing development.
+- [ ] 4.3 Compare the candidate with the running admin revision and confirm schema compatibility without enabling unrelated changes. Verify a separate operator workstation can use an SSH tunnel over NetBird before changing admin.
 
 ## 5. Authorized development rollout and closure
 
 - [ ] 5.1 Save the previous image, private configuration, policy and service identities. Migrate development's setting and recreate only admin via the environment wrapper. Verify local readiness, configured image and unchanged identities for other services.
-- [ ] 5.2 Enable the reviewed private HTTPS route. Verify a trusted certificate and usable dashboard from an authorized peer, denial from an excluded peer and outside the mesh, and no direct remote access to the backend port. Apply the design rollback on failure.
+- [ ] 5.2 Validate direct API access from both approved readers, denial from a different peer and the LAN, and absence of direct remote access to the admin and frontend ports. Verify persistence after boot.
 - [ ] 5.3 Run the development runtime checker and nondisruptive smoke test. Verify the frontend, Scalar, OpenAPI and MCP remain usable, private paths stay unavailable publicly, and recovery via SSH still works.
 - [x] 5.4 Migrate remaining private environment files under their respective authorizations without starting services. Verify zero obsolete settings per environment and leave unapproved environments explicitly pending. Update the progress table and changelog without publishing operational evidence.
+- [x] 5.5 Add the two-reader host filter, boot unit and direct municipality check. Test allowed and excluded ingress with synthetic interfaces, verify local readiness and host-port denial from another network namespace and compare container identities.
 
 ## Verification record
 
 On 20 December 2026 the [CI](https://github.com/Balestrino/italian-weather-alert/actions/runs/50616713198), [Coverage](https://github.com/Balestrino/italian-weather-alert/actions/runs/50616713189) and [Security](https://github.com/Balestrino/italian-weather-alert/actions/runs/50616713184) checks passed on `d71b0c7`. Local checks covered the Go race suite, vet, command builds, module integrity, reachable vulnerabilities, 49 Python tests and strict OpenSpec validation.
 
-Two disposable builds exercised the private origin changes, one with the change branch and one with only the Go access changes on the previous application baseline. Both used synthetic secrets, separate data volumes and loopback ports. A TLS proxy preserved the browser authority. The dashboard returned HTTP 403 for foreign hosts, mismatched origins and cross-site requests. An independent OpenSSH forward still reached the dashboard after the test proxy stopped. Remote peer policy, certificate renewal and a real operator workstation remain separate acceptance checks.
+Two disposable builds exercised the private origin changes, one with the change branch and one with only the Go access changes on the previous application baseline. Both used synthetic secrets, separate data volumes and loopback ports. A TLS proxy preserved the browser authority. The dashboard returned HTTP 403 for foreign hosts, mismatched origins and cross-site requests. An independent OpenSSH forward still reached the dashboard after the test proxy stopped. The simplified development route uses SSH without a proxy. Remote peer policy and a real operator workstation remain separate acceptance checks.

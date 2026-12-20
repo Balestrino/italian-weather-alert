@@ -5,6 +5,72 @@ the Compose listener on its [dedicated ingress](environments.md#network-isolatio
 Only authorized operators may reach it. Host and Origin checks protect the
 browser but do not authenticate a device.
 
+## Development API for two readers
+
+Use the existing NetBird network. No new domain, certificate, proxy or
+container is needed. The development API shares TCP 8080 with MCP and Scalar.
+An allowed reader can reach the entire public listener, including other
+published municipalities. The example below requests only Calcinaia.
+
+1. In [NetBird access control](https://docs.netbird.io/manage/access-control/manage-network-access),
+   allow one-way TCP 8080 from a group containing exactly the two reader peers
+   to a group containing only the development VM. Review overlapping allows.
+   Keep operator SSH access separate. Never grant direct access to 8081 or 8082.
+2. Check both reader identities and their NetBird IPv4 addresses against
+   the management console. Confirm that the VM and readers see each other
+   and that the VM name resolves to its mesh address on both readers.
+   Recheck the list whenever a peer is replaced or an address changes.
+3. Restrict host ingress as described below. Configure the clients with
+   the VM's NetBird name or confirmed NetBird IPv4. Use HTTP only inside
+   the tunnel or on loopback. Disable HTTP proxying for this endpoint.
+   Do not fall back to the LAN address.
+
+On each reader, set `IWA_BASE_URL` to the actual origin, for example
+`http://vm.example.test:8080`. Run the self-contained Python 3 check
+from the repository root or copy the single script to that machine.
+
+```sh
+python3 scripts/check_municipality_access.py
+```
+
+The check expects readiness, HTTP 404 for administration, and a valid
+`GET /v1/municipalities/050004/situation` response. It bypasses environment
+proxies and refuses redirects. For interpretation and pagination, consult
+the [API contract](../backend/public-api-mcp.md) and [view rules](../backend/public-views.md).
+Check source status, evaluation time, limitations and remaining pages before
+using a result. An error or incomplete response cannot establish an all-clear.
+
+## Host ingress on Linux
+
+Docker publishes the development API on all IPv4 interfaces. The
+[example nftables table](../../deploy/iwa-api-filter.nft.example) filters
+incoming packets to local TCP 8080 before [Docker port translation](https://docs.docker.com/engine/network/packet-filtering-firewalls/).
+It permits only the reviewed source pair on the mesh interface to the
+VM's mesh IPv4. Local requests and internal container-to-container calls
+continue separately. The filter also denies IPv6 ingress to this port.
+
+On a systemd host with nftables support for `destroy table`, save the current
+rules privately. Confirm that the table name and service are unused. Copy
+the example to a private file, replace the sample addresses, and check the
+interface name and published port. Install this before publishing the port.
+
+```sh
+sudo nft --check --file .local/iwa-api-filter.nft
+sudo install -m 0600 .local/iwa-api-filter.nft /etc/iwa-api-filter.nft
+sudo install -m 0644 deploy/iwa-api-filter.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now iwa-api-filter.service
+sudo nft list table inet iwa_api
+```
+
+The [unit](../../deploy/iwa-api-filter.service) runs before Docker at boot.
+Docker can still start if the unit fails. Check the live table after boot,
+firewall changes and Docker upgrades. Treat a missing table as exposure.
+Reapply the reviewed file with `sudo systemctl reload iwa-api-filter` if
+active, or start the unit again. Keep the listener stopped if protection
+cannot be restored. Stopping the unit leaves the kernel rules in place.
+Never flush the host ruleset to update this table.
+
 ## Start with SSH
 
 From a separate operator workstation on NetBird, verify the VM's peer name and
@@ -33,32 +99,10 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18080:127.0.0.1:8080 "$IWA_SSH_T
 Open the selected page to verify the destination responds. Keep the admin
 tunnel and an independent recovery session open during changes. Close each
 forward with Ctrl+C when finished. The frontend is a separate project.
-Development's public service also listens on other host interfaces. Adding
-a private URL leaves existing LAN access unchanged.
-
-## Configure private HTTPS
-
-Use distinct hostnames for each environment and surface. Forward the whole
-origin to its own upstream so assets, forms and API requests stay together.
-Restrict the admin hostname to the designated operator group. Review effective
-[NetBird policies](https://docs.netbird.io/manage/access-control/manage-network-access)
-including overlapping groups and broad allow rules.
-
-- With [NetBird Reverse Proxy](https://docs.netbird.io/manage/reverse-proxy),
-  require a cluster with the `Private` capability, select **NetBird-Only Access**
-  for the intended group and enable **Pass Host Header**. Check upstream
-  reachability from the proxy's actual network namespace. **Direct Upstream**
-  uses the proxy host's network. A remote host or isolated proxy container
-  cannot use its own loopback to reach this VM's admin port.
-- Alternatively run a host-local HTTPS proxy bound only to the VM's NetBird
-  address. Restrict its listener to authorized peers, serve the exact reviewed
-  hostname, reject unknown hosts and preserve the original Host and Origin.
-  Check IPv4, IPv6 and automatic HTTP redirects for unintended listeners.
-
-Verify DNS, the certificate chain and hostname from an operator device, and
-record who renews the certificate and how renewal is monitored. If any check
-fails, keep SSH access and leave the private route disabled. Never publish
-the dashboard on a public proxy or expand the backend bind address.
+Development uses SSH forwarding for administration. Keep
+`IWA_ADMIN_PRIVATE_ORIGIN=` empty. The HTTPS examples above apply only
+to a separately approved private proxy with trusted TLS, host preservation,
+restricted operator access and a verified renewal path.
 
 ## Migrate the selected environment
 
@@ -97,23 +141,16 @@ environment's settings does not require starting it.
 
 ## Acceptance and recovery
 
-Enable only the reviewed routes. Record results privately for each environment.
-
-1. From an authorized peer, verify HTTPS without a certificate exception,
-   dashboard navigation, assets and `/admin/status`. Use disposable data to
-   test form submissions and cross-origin rejection.
-2. Confirm that an excluded peer and a device outside NetBird cannot open
-   the dashboard. No remote device should reach the admin backend port
-   directly. A successful request from the VM itself cannot verify this.
-3. Check status and the [public API contract](../backend/public-api-mcp.md)
-   separately. Verify Scalar loads `/openapi.json` on its own origin, the
-   MCP client can list public tools at `/mcp`, and `/admin/status` returns
-   404 on both public surfaces. Confirm the admin tunnel still works.
-
-If access is unexpectedly granted or service verification fails, disable
-the new route immediately. Use SSH to restore the prior private policy
-and local-only admin settings. Clear the private origin, select the saved
-compatible admin image if necessary, and repeat the admin-only recreation
-and local checks. Retest the SSH path and public separation. For a status
-or Scalar proxy change, revert only that route and verify the other two
-surfaces. Keep recovery records separate from the VM backup.
+- Check both readers independently. Test denial from an excluded peer and
+  the LAN. Inspect the counters with `sudo nft list table inet iwa_api`.
+  A request from the VM itself only verifies local operation.
+- From an authorized workstation, verify the SSH forward, dashboard assets
+  and `/admin/status`. Verify direct access to 8081 and 8082 remains closed.
+  Check the frontend and Scalar separately, including `/openapi.json`,
+  MCP tool listing and HTTP 404 for admin routes on public surfaces.
+- If the reader list is wrong, withdraw the NetBird grant and restore the
+  last reviewed filter file. Validate and reload it, then repeat both
+  allowed and denied checks. Keep the LAN closed during recovery.
+- On dashboard failure, keep the external origin empty, restore the saved
+  compatible admin image if needed and repeat the admin-only commands.
+  Record results privately and keep recovery instructions off the VM too.

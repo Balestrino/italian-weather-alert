@@ -8,7 +8,7 @@ The active [public access draft](../define-toscana-alert-service/specs/public-al
 
 ## Goals / Non-Goals
 
-Keep a browser URL for private operators and a working SSH recovery route. Keep DNS, peer policy and TLS outside the application. Changing LAN access to the public API requires a separate consumer review. This plan leaves public bindings, data services and the [storage rollout](../bound-evidence-storage/tasks.md) untouched.
+Use the existing mesh for two API readers and SSH for operators. The development consumer review permits local use and the two designated readers only. Keep the port mapping, data services and [storage rollout](../bound-evidence-storage/tasks.md) unchanged.
 
 ## Decisions
 
@@ -16,15 +16,29 @@ Keep a browser URL for private operators and a working SSH recovery route. Keep 
 
 Use `AdminPrivateOrigin` in configuration, `PrivateOrigin` in the backoffice runtime and a shared validator. Parse and compare the entire serialized origin, including any non-default port. Accept a lowercase ASCII DNS name with valid labels, no trailing dot and no IP literals. Use the implicit HTTPS port for 443. Other ports must be canonical decimal in 1–65535. Reject even an empty path delimiter, query delimiter or fragment delimiter after the authority. Synthetic examples are `https://admin.example.test` and `https://admin.example.test:8443`.
 
-Compare the request Host with that exact authority. Preserve the existing Origin, cross-site, local host, cache and framing checks. Treat forwarded headers as untrusted. Keep the environment variable scoped to admin. The empty default allows local operation while proxy work is pending. Removing the old setting is a configuration break. Compare the intended URL with resolved Compose and the running container privately to catch a silently ignored old key.
+Compare the request Host with that exact authority. Preserve the existing Origin, cross-site, local host, cache and framing checks. Treat forwarded headers as untrusted. Keep the environment variable scoped to admin. The empty default allows local operation without requiring a proxy. Removing the old setting is a configuration break. Compare the intended URL with resolved Compose and the running container privately to catch a silently ignored old key.
 
 ### Route selection
 
-1. First verify [OpenSSH local forwarding](https://man.openbsd.org/ssh) over the VM's NetBird address from a separate operator workstation. Bind the workstation end to loopback. Use the existing OS SSH service and check effective per-user forwarding permissions. Keep an independent recovery session during cutover.
-2. Prefer [NetBird private reverse proxy](https://docs.netbird.io/manage/reverse-proxy) only if the selected cluster supports Private, the service uses NetBird-Only Access for the operator group and the proxy can reach the loopback upstream. Preserve the original Host. A remote proxy's loopback belongs to that proxy. Verify the actual network namespace before selecting Direct Upstream.
-3. Otherwise use a host-local HTTPS proxy bound only to the NetBird address, with an explicit operator policy, host filtering and a certificate trusted by operator devices. Verify renewal, IPv6 listeners and automatic HTTP redirects. If these conditions cannot be met, keep SSH access and leave HTTPS acceptance open. Never widen the administrative port or create a public proxy as a fallback.
+For the development dashboard use [OpenSSH local forwarding](https://man.openbsd.org/ssh)
+over NetBird with loopback at both ends and an empty external origin. Check
+the actual SSH account and tunnel from a separate operator workstation
+before replacing admin. Keep status and API documentation on separate
+origins. A future private HTTPS route would require separate review of
+operator access, Host preservation, upstream reachability and trusted TLS.
 
-Keep status and API documentation on separate origins from administration. Check the frontend and Scalar via their own routes or separate SSH forwards. The frontend continues to read the public API. Preserve the public MCP contract and existing trusted proxy settings.
+Use the VM peer name or mesh IPv4 for direct reads. Restrict ingress to
+the selected pair of reader IPv4 addresses on the mesh interface, targeting
+the VM mesh address and the development API port. Apply the dedicated
+nftables table before Docker destination translation. Reject other incoming
+traffic to the host port including LAN and IPv6. Preserve loopback, internal
+Compose connections and unrelated services. Review both the host filter
+and NetBird policy on address changes. Test the effective policy from the
+actual clients. The application cannot distinguish peers by DNS alone.
+
+The shared port grants access to the entire public API, MCP and documentation.
+The Calcinaia check verifies connectivity and response shape. It does not
+change any territorial selection, collector or publication policy.
 
 ### Cleanup scope
 
@@ -33,11 +47,19 @@ The initial tracked inventory contains 60 matching lines in 23 files. Repeat the
 ## Risks / Trade-offs
 
 - A locally resolving peer name proves little about remote access. Require independent client checks with and without operator access.
-- Broad peer rules may override the intended restriction. Review effective [NetBird access policies](https://docs.netbird.io/manage/access-control/manage-network-access) including overlapping groups. A trusted certificate alone does not establish authorization.
+- Broad peer rules may override the intended restriction. Review effective [NetBird access policies](https://docs.netbird.io/manage/access-control/manage-network-access) including overlapping groups. Confirm source addresses independently. Verify the table after boot because Docker can start if filter loading fails.
 - A build from the latest checkout could activate unrelated unreleased changes. Compare against the deployed image and prepare an admin candidate compatible with the running schema. Stop if that requires a separate migration.
 
 ## Migration Plan
 
-Complete the repository work and disposable tests independently of access to the NetBird console. Before an authorized development cutover, save the prior admin image reference, private settings and routing policy outside Git. Verify the SSH path. Recreate only admin through the environment wrapper, then enable the reviewed private route. Verify both positive and negative checks and compare unaffected service identities.
+Save previous settings and service identities privately. Rehearse the host
+filter with synthetic peers. Install the reviewed table independently of
+the admin upgrade. Verify local access, denied ingress and unchanged
+containers. Restore the last restrictive rules on failure. Suspend remote
+acceptance until both intended readers pass and other peers are denied.
 
-On unexpected access, certificate failure or loss of local operation, disable the new route immediately. Use SSH, clear the external origin and recreate only admin. If necessary restore the prior image with matching local-only settings. Confirm loopback health, private isolation and public behavior before closing the rollback. Keep staging and production inactive. Migrate their settings separately before any future activation.
+For admin, save the previous image and private settings. Verify the SSH
+path before recreating only admin through the environment wrapper. On
+failure, keep the external origin blank and restore the compatible image.
+Check local health, public separation and unaffected service identities.
+Keep staging and production inactive.

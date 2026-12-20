@@ -40,9 +40,10 @@ against a local public handler: the reference rendered all six endpoints with
 no violation, and a deliberately wrong digest left only the plain link. That
 check did not send a request from the reference's interactive client.
 
-In development the public host port binds to `0.0.0.0`, so another machine can
-open `http://<host-address>:8080/docs` and use the same origin for JSON API and
-MCP. Substitute `IWA_PUBLIC_PORT` if configured. Staging/production public ports
+In development the public host port binds to `0.0.0.0`. Restrict incoming
+traffic to the two approved NetBird readers with a host filter. Use the
+VM's mesh address for `/docs`, JSON API and MCP on the same origin.
+Keep the filter in sync with `IWA_PUBLIC_PORT`. Staging/production public ports
 and every administrative host port remain on loopback.
 
 For remote development use the [NetBird access guide](../operations/private-access.md).

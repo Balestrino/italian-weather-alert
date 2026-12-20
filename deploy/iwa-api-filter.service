@@ -1,0 +1,13 @@
+[Unit]
+Description=Restrict incoming IWA development API connections before Docker port translation
+After=nftables.service
+Before=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nft -f /etc/iwa-api-filter.nft
+ExecReload=/usr/sbin/nft -f /etc/iwa-api-filter.nft
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target docker.service

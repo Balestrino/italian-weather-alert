@@ -37,7 +37,7 @@ jobs:
       - name: Validate deployment Compose examples
         run: python3 scripts/check-deployment-config.py
       - name: Test environment operations with synthetic fixtures
-        run: python3 -m unittest scripts/test_environment_operations.py scripts/test_image_pins.py
+        run: python3 -m unittest scripts/test_environment_operations.py scripts/test_image_pins.py scripts/test_municipality_access.py
       - name: Test storage reports and maintenance scheduling
         run: python3 -m unittest discover -s scripts -p 'test_storage_maintenance.py'
   image:
