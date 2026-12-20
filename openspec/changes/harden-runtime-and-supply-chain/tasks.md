@@ -45,11 +45,12 @@ Sections 1–6 are repository work verified on disposable resources; they do not
 ## 6. Repository verification
 
 - [x] 6.1 Run the changelog and environment script tests, race tests, vet, command builds, the deployment check, the full integration suite with the pinned images and `openspec validate harden-runtime-and-supply-chain --strict`; verify all pass.
-- [ ] 6.2 Record changelog entries for each commit and update the progress table in `openspec/README.md`; verify `scripts/changelog.py check` accepts the commits and CI, Coverage and Security pass after the push.
+- [x] 6.2 Record changelog entries for each commit and update the progress table in `openspec/README.md`; verify `scripts/changelog.py check` accepts the commits and CI, Coverage and Security pass after the push.
+  - 20 December 2026: CI, Coverage and Security passed on the merged security revision `f08c094`.
 
 ## 7. Authorized rollout
 
 - [ ] 7.1 With operator authorization, recreate development from the merged revision through the environment wrapper after confirming a recent backup; verify readiness, the isolation checks of 1.3 against the real stack, the administrative interface on its published port and private origin, the status frontend still reaching the public listener, and one ordinary collection, recording container identities and rollback privately.
 - [ ] 7.2 With operator authorization and a fresh backup, adopt the upgraded RustFS in development; verify retained originals referenced by the database are readable and unchanged on a sample and that new originals are stored, recording the evidence privately.
 - [ ] 7.3 With operator authorization and the Crawl4AI pin moved, adopt the upgraded crawler in development; verify scheduled collection on real sources over at least one cycle without new crawl failures.
-- [ ] 7.4 Restart the development frontend on an image containing the read cache; verify the page renders, shows its observation time and that repeated requests within the interval do not add backend reads.
+- [x] 7.4 Restart the development frontend on an image containing the read cache; verify the page renders, shows its observation time and that repeated requests within the interval do not add backend reads.

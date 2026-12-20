@@ -171,7 +171,9 @@ IWA_RUSTFS_UPGRADE_FROM=rustfs/rustfs:<current> IWA_RUSTFS_UPGRADE_TO=rustfs/rus
 
 The test stores objects with the current version, starts the new version on the same volume and requires identical content, a new write and a read. After it passes, change the pin in `compose.yaml` and the tag named by the integration helpers together; the deployment check rejects a mismatch. Take a fresh backup before each environment's rollout, then verify a sample of retained originals referenced by the database.
 
-Crawl4AI keeps no state; its rollback is the previous pin. Its image is about 6 GB, so check free disk first: the old and new images coexist until the rollout ends.
+Crawl4AI keeps no state. Check free disk before downloading it. Both images coexist during the upgrade, and the registry download size can understate local disk use. Record the previous digest for rollback. If the image has been removed, pull that digest before recreating the crawler with the previous pin.
+
+After verification, check for stopped containers as well as running ones with `docker ps -a --filter ancestor=<previous-image>`. A stopped container in another environment may still need the old image. Before removing it, verify the project, service, stopped state and mounts, and obtain approval for that environment. Remove only the approved container and the exact unused image. Preserve volumes and check the resulting free disk space.
 
 ```sh
 docker pull unclecode/crawl4ai:<new>

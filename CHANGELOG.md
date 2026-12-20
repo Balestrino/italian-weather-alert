@@ -4,6 +4,7 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-12-20 [Changed] Record security and frontend checks and document how to retire an obsolete crawler image across environments while preserving volumes and rollback references.
 - 2026-12-20 [Security] Update Go to 1.27.5, x/net, x/crypto and the MCP SDK, build on Alpine 3.24 and pin PostgreSQL 16.16, RustFS 1.1.0 and Crawl4AI 0.9.6 after isolated upgrade tests.
 - 2026-12-20 [Changed] Document storage checks, reader compatibility, recovery and rollback, and run storage maintenance tests in CI.
 - 2026-12-20 [Changed] Protect referenced evidence during retention and add an admin preview, bounded retries, opt-in lossless compression, reversible conversion, capacity reports and a disabled daily timer.
