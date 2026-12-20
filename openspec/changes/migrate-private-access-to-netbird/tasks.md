@@ -32,7 +32,7 @@
 - [x] 5.4 Migrate remaining private environment files under their respective authorizations without starting services. Verify zero obsolete settings per environment and leave unapproved environments explicitly pending. Update the progress table and changelog without publishing operational evidence.
 - [x] 5.5 Add the two-reader host filter, boot unit and direct municipality check. Test allowed and excluded ingress with synthetic interfaces, verify local readiness and host-port denial from another network namespace and compare container identities.
 - [x] 5.6 Reproduce coverage timing out, test independent readiness and coverage deadlines, and verify a valid status page on the updated standalone development frontend.
-- [ ] 5.7 Verify that both authorized readers request the Calcinaia situation and receive successful responses on the private interface.
+- [x] 5.7 Verify that both authorized readers request the Calcinaia situation and receive successful responses on the private interface.
 
 ## Verification record
 
@@ -45,3 +45,7 @@ Tests cover the independent time limits and a successful slow HTTP response.
 A compatible build passed isolated SSH and private origin checks, followed by
 local runtime, isolation, smoke and status checks. The workstation, external
 peer exclusions and a real host restart require independent verification.
+
+Both designated readers requested the municipal situation and the API returned
+HTTP 200 on each connection. This verifies HTTP delivery at the server.
+Interpretation and display inside consuming applications remain separate.

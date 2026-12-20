@@ -4,6 +4,7 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-12-20 [Changed] Record successful Calcinaia API responses for both authorized readers and distinguish HTTP delivery from downstream processing.
 - 2026-12-20 [Fixed] Fix slow status pages with separate readiness and coverage deadlines, verify the local admin upgrade and retain the independent NetBird checks.
 - 2026-12-20 [Changed] Restrict development API ingress to two NetBird readers with a host filter, document SSH administration and check Calcinaia access from each reader.
 - 2026-12-20 [Changed] Record NetBird migration checks, isolated HTTPS and SSH recovery rehearsals, and outstanding operator-side verification.
