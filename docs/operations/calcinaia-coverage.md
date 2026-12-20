@@ -84,6 +84,37 @@ private `quotation-diagnosis-20261022` e `carry-forward-20261022`.
 
 ## Lavoro successivo e prove richieste
 
+### Verifica delle allerte — 28 novembre 2026
+
+Il controllo CLN-049 in development confronta le schede datate delle tre
+sezioni comunali (10 pagine Notizie, 3 Avvisi, 1 Comunicati) e 7 pagine
+dell’elenco generale fino a oltre il 29 ottobre. Le tre sezioni restituiscono
+283 URL distinti. La finestra 29 ottobre–28 novembre comprende 75 URL
+distinti, tutti con una versione registrata come completa. L’albo e
+l’archivio generale antecedente alla finestra restano fuori dal confronto.
+
+| Perimetro | Esito osservato |
+| --- | --- |
+| Dieci allerte meteo recenti | Tutte acquisite. Nove estrazioni riuscite senza fatti strutturati di rischio e validità attribuiti all’avviso comunale. L’allerta del 19 novembre è stata classificata erroneamente come irrilevante senza estrazione, sebbene il dettaglio API riporti `supported`. |
+| Misure collegate | La chiusura per allagamento del sottopasso di via Maremmana è estratta con il luogo corretto e validità indeterminata. La revoca dell’ordinanza per l’incendio a Gello del 29 ottobre ha un’estrazione rifiutata dalla validazione delle evidenze. |
+| Avvisi più vecchi nelle tre sezioni | Tra i 18 avvisi meteo, aggiornamenti e misure individuati prima della finestra recente, dieci risultano `not_processed` nel dettaglio API. In tre di questi casi la versione registrata dal collector differisce da quella scelta dall’API e ha un proprio risultato, due con errore di provider e uno con estrazione riuscita. |
+| Cittadino Informato | Tutti i 108 avvisi della finestra di visualizzazione configurata dal 4 settembre sono presenti nel registro. Le otto allerte o misure individuate per titolo hanno un’estrazione riuscita. Il controllo usa la data di visualizzazione. |
+
+Il 19 novembre la proiezione della criticità CFR conserva per A4 il giallo
+per reticolo minore dalle 00:00 alle 23:59 e per vento dalle 08:00 alle 23:59,
+come nell’avviso del Comune. Per il 25–26 novembre conserva le due scadenze
+distinte del 26 novembre, alle 06:00 per i temporali e alle 16:00 per il
+reticolo minore. Per l’11 novembre, l’avviso associa anche il rischio sul
+reticolo minore ai temporali del pomeriggio, mentre la proiezione conserva il
+giallo per il reticolo minore fino alle 12:00. Per il 12 novembre l’avviso
+indica giallo per il reticolo minore dalle 09:00 alle 23:59, mentre la
+proiezione consultata colloca il giallo sui temporali. Le due divergenze
+richiedono confronto con le edizioni originali del CFR.
+
+I risultati derivano dai metadati e dagli esiti persistiti. Il controllo non
+ha riletto gli oggetti conservati né ripetuto l’inferenza. Dettagli nel
+registro privato `audit-20261128`.
+
 **Seguito PDF e interpretazione — 24 ottobre 2026:**
 [CLN-048](../territori/09-toscana/comuni/050004-calcinaia.md#cln-048--pdf-verificati-dopo-la-preview-e-merge-degli-ambiti-incerti)
 verifica le risorse complete dei sei casi prioritari e ammette soltanto una

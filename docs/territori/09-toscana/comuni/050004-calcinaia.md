@@ -60,6 +60,16 @@ canali. Per le misure compatibili verificare numero e data dell’ordinanza.
 Una citazione ripetuta può documentare la chiusura senza provare l’edizione
 dell’atto. Consultare i [motivi nelle ricevute](../../../operations/cittadino-informato.md#raccolta-e-confronti-continuativi--task-313).
 
+CLN-049 verifica le pubblicazioni recenti nel development. Tutte le dieci
+allerte meteo individuate dal 29 ottobre al 28 novembre sono acquisite. Quella
+del 19 novembre è stata classificata erroneamente come irrilevante. Nel
+dettaglio API, `supported` comprende anche `classified_not_relevant`;
+controllare il motivo della classificazione e i fatti persistiti prima di
+usare il conteggio come misura di accuratezza. Per i rilanci regionali
+confrontare rischio e orari con le singole emissioni CFR per A4. La
+[matrice aggiornata](../../../operations/calcinaia-coverage.md#verifica-delle-allerte--28-novembre-2026)
+distingue gli esiti recenti dalle lacune degli avvisi più vecchi.
+
 CLN-048 completa il seguito dei sei casi prioritari con PDF. Una verifica
 completa successiva alla preview può ora fornire il PDF obbligatorio omesso,
 se originale, emittente, revisione e data d'elenco coincidono nei perimetri
@@ -347,6 +357,12 @@ e [specifica](../../../../openspec/changes/define-toscana-alert-service/specs/of
 Si propone di escludere l’albo dalla scelta della fonte primaria, mantenendolo
 per gli atti citati. Riprovare anche con due vere fonti primarie e verificare
 che in quel caso il confronto resti sospeso.
+
+### CLN-049 — Un’allerta recente erroneamente esclusa e lacune storiche
+
+- **Data e ambito:** 2026-11-28, development, fonte comunale revisione 2 e Cittadino Informato revisione 1. Confronto in sola lettura di tre sezioni comunali, elenco generale nella finestra 29 ottobre–28 novembre, originali registrati, risultati ordinari e dettaglio API.
+- **Confermato:** l'[allerta del 19 novembre](https://www.comune.calcinaia.pi.it/novita/allerta-meteo-giovedi-19-novembre) riporta giallo per reticolo minore e vento con orari distinti, presenti anche nelle proiezioni conservate del CFR per A4. Il risultato comunale è `classified_not_relevant` senza estrazione. Nove altre allerte recenti hanno un risultato di estrazione riuscito senza fatti strutturati di rischio e validità attribuiti all’avviso comunale. Dieci avvisi meteo o misure collegati più vecchi risultano `not_processed` nella vista API.
+- **Intervento:** da valutare la correzione del falso negativo del 19 e il riesame degli avvisi storici senza esito disponibile. Il confronto con le proiezioni CFR evidenzia inoltre discrepanze per l’11 e il 12 novembre da verificare sulle singole edizioni originali. Evidenze operative private nel registro `audit-20261128`.
 
 ### CLN-048 — PDF verificati dopo la preview e merge degli ambiti incerti
 
