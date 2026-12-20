@@ -8,11 +8,14 @@ Provide reproducible and reliable management of three isolated IWA environments 
 
 ### Requirement: Environment-specific public listener binding
 
-Development SHALL publish its public JSON API, MCP and documentation listener on host IPv4 address `0.0.0.0` at the configured public port. Native public startup in explicit development SHALL default to `0.0.0.0:8080`, retaining explicit listener overrides. Staging and production Compose overlays SHALL replace the development port binding with exactly one loopback public binding. Administration SHALL remain loopback-bound in every environment, and internal services SHALL publish no host ports. Configuration and runtime checks SHALL enforce these environment-specific bindings while making local readiness requests through loopback.
+Every environment SHALL bind public and administrative host ports to loopback.
+Native public startup SHALL default to `127.0.0.1:8080`, retaining explicit
+listener overrides. Internal services SHALL publish no host ports. Configuration
+and runtime checks SHALL reject wildcard host bindings.
 
 #### Scenario: A client accesses the development API from another machine
-- **WHEN** the development public listener is started
-- **THEN** its JSON API, MCP and documentation share the public port bound to `0.0.0.0`, with administrative and internal listeners retaining their separate access boundaries
+- **WHEN** a reader requests the API through the optional mesh relay
+- **THEN** the socket requires the host filter before binding to the mesh device and API, MCP and documentation remain available locally
 
 #### Scenario: A release environment resolves the base Compose configuration
 - **WHEN** staging or production resolves its overlay with the development base file

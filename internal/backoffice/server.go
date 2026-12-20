@@ -2,6 +2,7 @@
 package backoffice
 
 import (
+	"crypto/subtle"
 	"net/http"
 
 	"github.com/Balestrino/italian-weather-alert/internal/backend/health"
@@ -15,8 +16,25 @@ func Handler(checks map[string]health.Check) http.Handler {
 	return adminBoundary(mux)
 }
 
-// HandlerWithAdministration is constructed only for the private admin listener.
-func HandlerWithAdministration(checks map[string]health.Check, runtime AdminRuntime) http.Handler {
+// AuthenticatedHandler applies browser checks before issuing a challenge.
+// Only the two exact, read-only container probes bypass the password.
+func AuthenticatedHandler(checks map[string]health.Check, runtime AdminRuntime, password string) http.Handler {
+	next := administration(checks, runtime)
+	return adminBoundaryWithOrigin(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		probe := (r.Method == http.MethodGet || r.Method == http.MethodHead) && (r.URL.Path == "/health/live" || r.URL.Path == "/health/ready")
+		if !probe {
+			user, provided, ok := r.BasicAuth()
+			if !ok || len(r.Header.Values("Authorization")) != 1 || user != "admin" || password == "" || subtle.ConstantTimeCompare([]byte(provided), []byte(password)) != 1 {
+				w.Header().Set("WWW-Authenticate", `Basic realm="IWA administration"`)
+				http.Error(w, "authentication required", http.StatusUnauthorized)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	}), runtime.PrivateOrigin)
+}
+
+func administration(checks map[string]health.Check, runtime AdminRuntime) http.Handler {
 	mux := http.NewServeMux()
 	adminSourceRoutes(mux, runtime)
 	adminEmbeddingRoutes(mux, runtime)
@@ -24,7 +42,7 @@ func HandlerWithAdministration(checks map[string]health.Check, runtime AdminRunt
 	adminTerritoryRoutes(mux, runtime)
 	adminAlertRoutes(mux, runtime)
 	mux.Handle("/", adminMux(checks))
-	return adminBoundaryWithOrigin(adminTerritorialContext(mux, runtime), runtime.PrivateOrigin)
+	return adminTerritorialContext(mux, runtime)
 }
 
 func adminMux(checks map[string]health.Check) http.Handler {

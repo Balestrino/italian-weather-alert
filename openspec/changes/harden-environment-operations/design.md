@@ -20,7 +20,10 @@ There are no durable main specs yet. The new capability supplements the imported
 
 ### Development API binding — 2 October 2026
 
-The operator requested development API access on all host IPv4 interfaces. The base public port maps `0.0.0.0`, while staging/production replace the entire ports list using `!override` to retain one loopback binding. Native public development startup uses the same default; explicit `IWA_LISTEN` remains available. Administrative ports and internal service exposure retain their existing boundaries. Configuration/runtime checks derive the permitted address from the environment and listener role, compare the actual Docker binding and use loopback for readiness requests. Apply the host mapping by recreating only development public with its existing image; no migration or dependency restart is required.
+The earlier wildcard mapping was superseded by the
+[listener security change](../harden-runtime-and-supply-chain/design.md#revised-access-controls).
+All published ports and native defaults now use loopback. A separate
+firewall-gated socket serves the two development readers.
 
 ### 1. Recover existing stacks with Docker restart policies
 

@@ -100,6 +100,7 @@ func run() bool {
 	}
 	pc.ConnConfig.Port = uint16(portNumber)
 	pc.ConnConfig.Host = host
+	pc.ConnConfig.User = c.PostgresUser
 	pc.ConnConfig.Password = c.PostgresPassword
 	pc.MaxConns = 4
 	pool, err := pgxpool.NewWithConfig(ctx, pc)
@@ -280,6 +281,11 @@ func run() bool {
 		}
 		if err := trialcost.Migrate(migrationCtx, pool); err != nil {
 			slog.Error("trial cost migration failed")
+			return false
+		}
+		readerPassword, err := config.PublicDatabasePassword()
+		if err != nil || publicquery.ProvisionReader(migrationCtx, pool, readerPassword) != nil {
+			slog.Error("public database role provisioning failed")
 			return false
 		}
 		slog.Info("storage migrations complete")
@@ -944,7 +950,13 @@ func run() bool {
 	queries := publicquery.NewForEnvironment(pool, c.Environment)
 	publicRuntime := httpapi.PublicRuntime{PublicationScope: queries.PublicationScope, Limits: publicLimits, Views: publicview.NewBounded(pool, c.PublicViewMaxStored), ViewLifetime: c.PublicViewLifetime, CursorKey: []byte(c.PublicCursorKey), Copies: copyAccess}
 	var adminRuntime backoffice.AdminRuntime
+	var adminPassword string
 	if c.Role == "admin" {
+		adminPassword, err = config.AdminPassword()
+		if err != nil {
+			slog.Error("admin password configuration invalid")
+			return false
+		}
 		storage, loadErr := config.LoadStorage()
 		if loadErr != nil {
 			slog.Error("admin storage configuration invalid")
@@ -967,7 +979,7 @@ func run() bool {
 			adminRuntime.DevelopmentPublication = domain.NewDevelopmentPublication(pool, c.Environment)
 		}
 	}
-	handler := listenerHandler(c.Role, checks, queries, publicRuntime, adminRuntime)
+	handler := listenerHandler(c.Role, checks, queries, publicRuntime, adminRuntime, adminPassword)
 	if err := httpserver.Serve(ctx, ln, handler); err != nil {
 		slog.Error("service stopped unexpectedly")
 		return false

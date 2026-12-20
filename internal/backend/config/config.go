@@ -37,11 +37,10 @@ func Load() (Config, error) {
 	if c.Role != "public" && c.Role != "admin" && c.Role != "worker" {
 		return Config{}, errors.New("invalid service role")
 	}
-	defaultListen := "127.0.0.1:8080"
-	if c.Environment == "development" && c.Role == "public" {
-		defaultListen = "0.0.0.0:8080"
+	c.Listen = env("IWA_LISTEN", "127.0.0.1:8080")
+	if c.Role == "public" {
+		c.PostgresUser = "iwa_public"
 	}
-	c.Listen = env("IWA_LISTEN", defaultListen)
 	if c.Role == "admin" {
 		c.Listen = env("IWA_LISTEN", "127.0.0.1:8081")
 		c.AdminPrivateOrigin = os.Getenv("IWA_ADMIN_PRIVATE_ORIGIN")
@@ -223,4 +222,20 @@ func ValidAdminPrivateOrigin(origin string) bool {
 		}
 	}
 	return true
+}
+
+// AdminPassword is needed only by the HTTP listener, not maintenance commands.
+func AdminPassword() (string, error) {
+	password, err := secret("IWA_ADMIN_PASSWORD_FILE")
+	if err != nil {
+		return "", err
+	}
+	if !regexp.MustCompile("^[0-9a-f]{64}$").MatchString(password) {
+		return "", errors.New("IWA_ADMIN_PASSWORD_FILE must contain a generated 64-character hex password")
+	}
+	return password, nil
+}
+
+func PublicDatabasePassword() (string, error) {
+	return secret("IWA_PUBLIC_POSTGRES_PASSWORD_FILE")
 }

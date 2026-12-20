@@ -150,12 +150,40 @@ elif 'ps' in args:
             self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
             self.assertTrue(all(p.stat().st_mode & 0o777 == 0o644 for p in directory.iterdir()))
             values = {p.name: p.read_bytes() for p in directory.iterdir()}
+            self.assertEqual(len({values[key] for key in ('postgres_password', 'public_postgres_password', 'admin_password')}), 3)
             special = directory / 'postgres_password'
             special.chmod(0o640)
             subprocess.run([sys.executable, str(self.root / 'scripts/init-secrets.py'), '--directory', str(directory)], check=True, capture_output=True)
             self.assertEqual(values, {p.name: p.read_bytes() for p in directory.iterdir()})
             self.assertEqual(special.stat().st_mode & 0o777, 0o640)
             shutil.rmtree(directory)
+
+    @unittest.skipUnless(shutil.which('docker'), 'Docker Compose is needed for template parsing')
+    def test_public_credentials_are_scoped(self):
+        for name in ('development', 'staging', 'production'):
+            env = Environment(name, root=self.root)
+            template = env.env_file.read_text()
+            for enabled in (True, False):
+                with self.subTest(environment=name, enabled=enabled):
+                    env.env_file.write_text(template + '\nIWA_PUBLIC_COPY_ACCESS_ENABLED="' + str(enabled).lower() + '"\n')
+                    config = env.config(all_services=True)
+                    validate_config(env, config)
+                    public = config['services']['public']
+                    expected = {'public_postgres_password', 'crawl_token', 'public_cursor_key'}
+                    if enabled:
+                        expected.update(('public_rustfs_access_key', 'public_rustfs_secret_key'))
+                    self.assertEqual({s['source'] for s in public['secrets']}, expected)
+                    self.assertEqual('IWA_RUSTFS_SECRET_KEY_FILE' in public['environment'], enabled)
+                    public['secrets'].append({'source': 'postgres_password'})
+                    with self.assertRaisesRegex(EnvironmentError, 'public service credentials'):
+                        validate_config(env, config)
+
+    def test_reader_socket_requires_filter_before_binding(self):
+        unit = (ROOT / 'deploy/iwa-api-reader.socket').read_text().splitlines()
+        self.assertIn('BindsTo=iwa-api-filter.service', unit)
+        self.assertIn('ExecStartPre=/usr/sbin/nft -f /etc/iwa-api-filter.nft', unit)
+        self.assertIn('BindToDevice=wt0', unit)
+        self.assertEqual([s for s in unit if s.startswith('ListenStream=')], ['ListenStream=192.0.2.1:8080'])
 
     def test_release_from_archive_fails_with_helpful_prerequisite(self):
         result = subprocess.run([str(self.root / 'scripts/release-image.sh'), 'build'], cwd=self.temp.name, env=self.env, capture_output=True, text=True)
@@ -194,7 +222,7 @@ elif 'ps' in args:
             config = json.loads(result.stdout)
             self.assertEqual(config['name'], project)
             self.assertEqual(config['services']['public']['ports'][0]['host_ip'],
-                             '0.0.0.0' if name == 'development' else '127.0.0.1')
+                             '127.0.0.1')
             self.assertEqual(len(config['services']['public']['ports']), 1)
             self.assertEqual(config['services']['admin']['ports'][0]['host_ip'], '127.0.0.1')
             self.assertEqual(config['volumes']['postgres_data']['name'], project + '_postgres_data')
@@ -315,22 +343,8 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaisesRegex(EnvironmentError, 'actual listener binding for admin'):
             inspect_boundaries(self.environment, self.config, self.containers)
 
-    def test_development_public_binding_and_runtime_match(self):
-        self.environment.name, self.environment.project = 'development', 'iwa'
-        for role in CORE:
-            self.config['services'][role].setdefault('environment', {})['IWA_ENVIRONMENT'] = 'development'
-        for container in self.containers:
-            container['Config']['Labels']['com.docker.compose.project'] = 'iwa'
-        self.config['services']['public']['ports'][0]['host_ip'] = '0.0.0.0'
-        self.containers[0]['NetworkSettings']['Ports']['8080/tcp'][0]['HostIp'] = '0.0.0.0'
-        self.assertEqual(listener_origin(self.config, 'public'), 'http://127.0.0.1:28080')
-        self.assertEqual(inspect_boundaries(self.environment, self.config, self.containers), set(CORE))
-        self.containers[0]['NetworkSettings']['Ports']['8080/tcp'][0]['HostIp'] = '127.0.0.1'
-        with self.assertRaises(EnvironmentError):
-            inspect_boundaries(self.environment, self.config, self.containers)
-
     def test_wildcard_binding_rejected_for_admin_and_release_environments(self):
-        for environment, role in [('development', 'admin'), ('staging', 'public'), ('production', 'public')]:
+        for environment, role in [('development', 'public'), ('development', 'admin'), ('staging', 'public'), ('production', 'public')]:
             with self.subTest(environment=environment, role=role):
                 config = copy.deepcopy(self.config)
                 config['services'][role]['environment'] = {'IWA_ENVIRONMENT': environment}

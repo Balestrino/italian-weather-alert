@@ -31,7 +31,6 @@ See `proposal.md` for motivation. Facts that shape the approach, observed in the
 - Filtering the crawler's outbound traffic to private address ranges. The crawler can still reach whatever its egress network routes to, including the Docker host's own addresses and private networks. Closing that needs a filtering forward proxy or host firewall rules, with their own design and rollout; it is recorded as a documented residual and a candidate follow-up.
 - Per-visitor throttling of the status page. The frontend sees its reverse proxy, not the visitor; identifying visitors would need a trusted-proxy configuration of its own. Throttling belongs to the proxy in front of it.
 - Pinning Alpine packages installed in the application image. Alpine removes old package versions from its repositories, so exact pins break rebuilds; the base image digest fixes the starting point.
-- Authentication for the administrative interface. Its boundary stays network position, now enforced by topology.
 - A PostgreSQL major upgrade or an Alpine release change.
 - Changing any running installation without explicit authorization at that time.
 
@@ -133,3 +132,13 @@ Alternative: forward the visitor's address so each visitor uses their own backen
 ## Open Questions
 
 None that change what is built. Whether and when to roll out to development and staging is an operator decision taken when those tasks are reached.
+
+## Revised access controls
+
+Run role provisioning under the existing admin migration on both empty and
+retained databases. Use explicit relation grants, including pagination writes.
+Mount separate read credentials only for enabled public copies. Keep browser
+Basic authentication inside SSH or private HTTPS with the existing origin
+checks. Bind Docker to loopback in every environment. Move direct development
+reader access to an optional host socket that requires the filter and binds
+only to the mesh device. The relay shares one client rate budget.

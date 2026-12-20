@@ -70,10 +70,13 @@ Progress: 22 of 28 items checked, comprising 18 verified implementation/record t
 The 2 October follow-up passed 20 environment regression tests, resolved Compose
 template checks and focused Go configuration tests. Only development public was
 recreated with its unchanged image; every other container identity was preserved.
-The actual host binding is `0.0.0.0:8080`. Readiness, docs, OpenAPI and municipality
+The host binding at that time was `0.0.0.0:8080`. Readiness, docs, OpenAPI and municipality
 situation requests passed through loopback, LAN and private overlay IPv4 addresses; the Go
 MCP SDK confirmed matching API data and saved-view versions on all three origins.
 The existing HTTPS proxy and nondisruptive development smoke passed. Configuration,
 container snapshots, responses and rollback evidence remain private. These requests
 used the host's own interfaces and do not attest another machine's firewall path.
 Progress is now 24 of 30 items checked; the same six operational tasks remain open.
+
+The subsequent [security checklist](../harden-runtime-and-supply-chain/tasks.md#8-public-credentials-and-private-access)
+supersedes the October mapping for new deployments. Remote rollout remains separate.

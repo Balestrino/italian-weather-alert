@@ -54,3 +54,26 @@ Sections 1–6 are repository work verified on disposable resources; they do not
 - [ ] 7.2 With operator authorization and a fresh backup, adopt the upgraded RustFS in development; verify retained originals referenced by the database are readable and unchanged on a sample and that new originals are stored, recording the evidence privately.
 - [ ] 7.3 With operator authorization and the Crawl4AI pin moved, adopt the upgraded crawler in development; verify scheduled collection on real sources over at least one cycle without new crawl failures.
 - [x] 7.4 Restart the development frontend on an image containing the read cache; verify the page renders, shows its observation time and that repeated requests within the interval do not add backend reads.
+
+## 8. Public credentials and private access
+
+- [x] 8.1 Provision the public PostgreSQL role and test query access, saved pages and denied writes.
+- [x] 8.2 Remove public root keys and test the optional scoped copy configuration.
+- [x] 8.3 Require a separate admin password and test challenges, authenticated requests, origin refusal and readiness.
+- [x] 8.4 Restrict default ports to loopback and gate the optional development socket on firewall installation.
+- [x] 8.5 Verify checks and document upgrade, rollback and remaining live checks.
+
+On 20 December 2026 disposable PostgreSQL checks covered repeated migration,
+permissions, paginated coverage, municipality queries and retained copies.
+A synthetic RustFS 1.1.0 account could read under the approved prefix and
+was denied listing, uploading and reading outside the prefix. In isolated
+Linux network namespaces the nftables example and socket proxy allowed two
+synthetic readers and blocked a third. The systemd units passed static
+verification. Disposable development and staging Compose tests covered
+readiness, credentials, network isolation, restart and RustFS recovery.
+The Go race suite, vet, builds, public query integration tests, 54 Python
+tests, template checks and strict validation passed.
+
+No running installation was upgraded. Live checks still include password
+distribution, retained data and copy permissions, actual NetBird identities,
+denied LAN access, proxy behavior and socket startup after a host reboot.

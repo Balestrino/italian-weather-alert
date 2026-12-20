@@ -251,8 +251,8 @@ func TestEnvironmentDefaultsStrict(t *testing.T) {
 			t.Fatal(mode, err)
 		}
 		expected := "127.0.0.1:8080"
-		if mode == "development" {
-			expected = "0.0.0.0:8080"
+		if c.PostgresUser != "iwa_public" {
+			t.Fatal("wrong public role")
 		}
 		if c.Listen != expected {
 			t.Fatalf("%s public listener: got %q want %q", mode, c.Listen, expected)
@@ -267,5 +267,23 @@ func TestEnvironmentDefaultsStrict(t *testing.T) {
 	t.Setenv("IWA_ENVIRONMENT", "dev")
 	if _, err = Load(); err == nil {
 		t.Fatal("invalid environment accepted")
+	}
+}
+
+func TestAdminPasswordFile(t *testing.T) {
+	t.Setenv("IWA_ADMIN_PASSWORD_FILE", "")
+	if _, err := AdminPassword(); err == nil {
+		t.Fatal("missing password accepted")
+	}
+	file := filepath.Join(t.TempDir(), "password")
+	t.Setenv("IWA_ADMIN_PASSWORD_FILE", file)
+	for _, value := range []string{"", "short", strings.Repeat("x", 64), strings.Repeat("1", 64) + "\nsecond", strings.Repeat("1", 64)} {
+		if err := os.WriteFile(file, []byte(value+"\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		password, err := AdminPassword()
+		if (err == nil) != (value == strings.Repeat("1", 64)) || (err == nil && password != value) {
+			t.Fatal("password validation")
+		}
 	}
 }

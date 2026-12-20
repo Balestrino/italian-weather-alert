@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/Balestrino/italian-weather-alert/internal/backend/acquisition"
+	"github.com/Balestrino/italian-weather-alert/internal/backend/acts"
 	"github.com/Balestrino/italian-weather-alert/internal/backend/classification"
 	"github.com/Balestrino/italian-weather-alert/internal/backend/documents"
 	"github.com/Balestrino/italian-weather-alert/internal/backend/domain"
@@ -33,6 +34,7 @@ import (
 	"github.com/Balestrino/italian-weather-alert/internal/backend/territory"
 	"github.com/Balestrino/italian-weather-alert/internal/testfixtures/cfrgraphics"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -594,6 +596,51 @@ func TestFiveSharedPublicQueryGroups(t *testing.T) {
 			t.Fatal(err)
 		}
 		if err := domainStore.BackfillToscana(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if err := acts.Migrate(ctx, pool); err != nil {
+			t.Fatal(err)
+		}
+		secret := make([]byte, 32)
+		if _, err := rand.Read(secret); err != nil {
+			t.Fatal(err)
+		}
+		cfg := pool.Config()
+		cfg.ConnConfig.User = "iwa_public"
+		cfg.ConnConfig.Password = hex.EncodeToString(secret)
+		if err := ProvisionReader(ctx, pool, cfg.ConnConfig.Password); err != nil {
+			t.Fatal(err)
+		}
+		reader, err := pgxpool.NewWithConfig(ctx, cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer reader.Close()
+		for _, sql := range []string{
+			"UPDATE registry_sources SET public_enabled=false WHERE false",
+			"DELETE FROM retained_documents WHERE false",
+			"SELECT * FROM iwa_migrations LIMIT 0",
+		} {
+			var denied *pgconn.PgError
+			if _, err := reader.Exec(ctx, sql); !errors.As(err, &denied) || denied.Code != "42501" {
+				t.Fatalf("expected insufficient privilege for %s, got %v", sql, err)
+			}
+		}
+		copies, err := publiccopy.New(reader, documents.New(reader, objects), true, "https://alerts.example")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := copies.Read(ctx, stringID(municipalV2.DocumentID), stringID(municipalV2.ID)); err != nil {
+			t.Fatal(err)
+		}
+		store := New(reader)
+		if _, err := store.MunicipalitySituation(ctx, SituationQuery{QueryTime: queryTime, MunicipalityISTAT: "050004"}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := store.Document(ctx, DocumentQuery{QueryTime: queryTime, DocumentID: stringID(municipalV1.DocumentID), IncludeVersions: true}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := store.Search(ctx, SearchQuery{QueryTime: qt, Kind: "measure", MunicipalityISTAT: "050004"}); err != nil {
 			t.Fatal(err)
 		}
 		before, err := store.DiscoverMunicipalities(ctx, DiscoveryQuery{})

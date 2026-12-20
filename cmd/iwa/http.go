@@ -10,12 +10,12 @@ import (
 	"github.com/Balestrino/italian-weather-alert/internal/platform/httpserver"
 )
 
-func listenerHandler(role string, checks map[string]health.Check, queries httpapi.PublicQueries, public httpapi.PublicRuntime, admin backoffice.AdminRuntime) http.Handler {
+func listenerHandler(role string, checks map[string]health.Check, queries httpapi.PublicQueries, public httpapi.PublicRuntime, admin backoffice.AdminRuntime, password string) http.Handler {
 	switch role {
 	case "public":
 		return httpapi.HandlerWithPublicRuntime(checks, queries, public)
 	case "admin":
-		return backoffice.HandlerWithAdministration(checks, admin)
+		return backoffice.AuthenticatedHandler(checks, admin, password)
 	default:
 		// Preserve the health-only listener for the worker role without a subcommand.
 		mux := http.NewServeMux()

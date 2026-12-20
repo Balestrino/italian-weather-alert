@@ -2,7 +2,9 @@
 
 ## Context
 
-The public development listener publishes port 8080 on all host interfaces. The administrative port 8081 and standalone frontend port 8082 publish on loopback. Inside Compose, administration binds to its dedicated ingress alias. Keep these distinctions. The existing external URL validator in `internal/backend/config/config.go` requires a provider-specific suffix. The middleware in `internal/backoffice/admin.go` already separates local and external browser requests.
+The original development deployment published port 8080 on all host interfaces.
+The [security revision](../harden-runtime-and-supply-chain/design.md#revised-access-controls)
+moves the Docker mapping to loopback and direct mesh readers to a filtered socket. The administrative port 8081 and standalone frontend port 8082 publish on loopback. Inside Compose, administration binds to its dedicated ingress alias. Keep these distinctions. The existing external URL validator in `internal/backend/config/config.go` requires a provider-specific suffix. The middleware in `internal/backoffice/admin.go` already separates local and external browser requests.
 
 The active [public access draft](../define-toscana-alert-service/specs/public-alert-access/spec.md) names the former proxy. Align it with the [dashboard delta](specs/admin-dashboard/spec.md) during implementation. Preserve the existing [network isolation work](../harden-runtime-and-supply-chain/tasks.md) and its outstanding verification.
 

@@ -91,7 +91,7 @@ def main() -> int:
             selected.capture('stop')  # Bound concurrent memory use on the shared host.
         for volume in ('postgres_data', 'rustfs_data'):
             assert len({c['volumes'][volume]['name'] for c in configs}) == 3
-        for secret in ('postgres_password', 'rustfs_access_key', 'rustfs_secret_key', 'crawl_token', 'public_cursor_key'):
+        for secret in ('postgres_password', 'public_postgres_password', 'admin_password', 'rustfs_access_key', 'rustfs_secret_key', 'crawl_token', 'public_cursor_key'):
             assert len({Path(c['secrets'][secret]['file']).read_bytes() for c in configs}) == 3
         print('PASS: disposable fresh-snapshot initialization, strict-umask mounted-secret readability, image-preserving staging, listener/volume/secret isolation, fault recovery, stop/start and inactive production. This is not a VM reboot or production readiness proof.', flush=True)
         # Clean up before removing files used by bind-mounted secrets.

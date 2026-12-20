@@ -10,14 +10,13 @@ import (
 )
 
 // adminBoundary protects every administrative route, including future mutation
-// handlers. Listener binding (or the Compose loopback port mapping) remains the
-// access boundary; Host/Origin checks additionally protect an operator's browser
+// handlers. Alongside authentication and listener isolation, Host/Origin
+// checks protect an operator's browser
 // from DNS rebinding and cross-origin access. Forwarded headers are not trusted.
 func adminBoundary(next http.Handler) http.Handler {
 	return adminBoundaryWithOrigin(next, "")
 }
 
-// The loopback port mapping and private network policies remain the access boundary.
 // Trust only the configured external origin; forwarded headers grant no access.
 func adminBoundaryWithOrigin(next http.Handler, origin string) http.Handler {
 	externalHost := ""

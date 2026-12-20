@@ -25,9 +25,11 @@ func TestPublicDocumentation(t *testing.T) {
 		if path != "/docs" && !json.Valid(w.Body.Bytes()) {
 			t.Fatalf("%s is not valid JSON", path)
 		}
-		for _, admin := range []http.Handler{backoffice.Handler(nil), backoffice.HandlerWithAdministration(nil, backoffice.AdminRuntime{})} {
+		for _, admin := range []http.Handler{backoffice.Handler(nil), backoffice.AuthenticatedHandler(nil, backoffice.AdminRuntime{}, "fixture")} {
 			w = httptest.NewRecorder()
-			admin.ServeHTTP(w, httptest.NewRequest("GET", "http://127.0.0.1:8081"+path, nil))
+			req := httptest.NewRequest("GET", "http://127.0.0.1:8081"+path, nil)
+			req.SetBasicAuth("admin", "fixture")
+			admin.ServeHTTP(w, req)
 			if w.Code != http.StatusNotFound {
 				t.Fatalf("admin exposes %s: %d", path, w.Code)
 			}

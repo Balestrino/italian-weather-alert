@@ -12,7 +12,7 @@ repository = Path(__file__).resolve().parents[1]
 root = args.directory if args.directory.is_absolute() else repository / args.directory
 root.mkdir(mode=0o700, parents=True, exist_ok=True)
 root.chmod(0o700)
-for name in ('postgres_password', 'rustfs_access_key', 'rustfs_secret_key', 'crawl_token', 'public_cursor_key'):
+for name in ('postgres_password', 'public_postgres_password', 'admin_password', 'rustfs_access_key', 'rustfs_secret_key', 'crawl_token', 'public_cursor_key'):
     try:
         fd = os.open(root / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
     except FileExistsError:

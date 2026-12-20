@@ -19,7 +19,7 @@ The archived `harden-public-surfaces` change fixed the request-handling findings
 - Upgrade RustFS to 1.0.7 and Crawl4AI to 0.9.6, each rehearsed on disposable resources before any installation is touched. The 1.0.x RustFS line migrates data on startup, so its rollback is restoring the previous volume, not the previous image.
 - Make the status page reuse backend reads for a short interval and forward only cursors it issued, so the number of backend reads no longer depends on the number of visitors.
 
-Not included, each for a stated reason in `design.md`: filtering the crawler's outbound traffic to private address ranges, per-visitor throttling of the status page, pinning Alpine packages, authentication for the administrative interface, and a PostgreSQL major upgrade.
+Not included, each for a stated reason in `design.md`: filtering the crawler's outbound traffic to private address ranges, per-visitor throttling of the status page, pinning Alpine packages, and a PostgreSQL major upgrade.
 
 ## Capabilities
 
@@ -35,9 +35,17 @@ None.
 ## Impact
 
 - Compose: `compose.yaml` (networks `crawl` and `admin_ingress`, service membership, crawler restrictions, digests). The production and staging overlays inherit the topology. `deploy/compose.frontend.yaml` is unchanged and still joins the public listener network.
-- Code: `internal/frontend` and `cmd/iwa-frontend` (bounded reads, two optional settings); `cmd/iwa` and `internal/backend/health` so the container health check reaches a listener bound by name. No public API, MCP, schema or migration change.
+- Code: `internal/frontend` and `cmd/iwa-frontend` (bounded reads, two optional settings); `cmd/iwa` and `internal/backend/health` so the container health check reaches a listener bound by name. No public API or MCP contract change.
 - CI and repository: the three workflows (action pins, derived image pulls, image build), new `.github/dependabot.yml`, a new adoption helper and its tests, `scripts/deployment_checks.py`, `Dockerfile`.
 - Tests: the two integration helpers that start RustFS follow the upgraded tag.
 - Documentation: environment and release operations, frontend guide, contributor guidance, `CHANGELOG.md`, `openspec/README.md`.
 - Running installations: adopting the topology, the pins or the upgraded images recreates containers. That rollout is a separate, explicitly authorized step for each environment; repository work and disposable rehearsals do not touch any running stack.
 - Host capacity: the Docker host used for development has about 2 GB of free disk. The Crawl4AI 0.9.6 image is about 6 GB, so its rehearsal and rollout need space freed first or another host; the rest of the change does not depend on it.
+
+## Additional security review
+
+The public process has the database bootstrap password and root object keys.
+Separate public credentials, require an administrative password inside the
+private network, and gate remote development access on the host filter.
+**Breaking deployment change** — provision secrets, rerun admin migration
+and prepare the private reader route before replacing listeners.

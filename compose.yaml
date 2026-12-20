@@ -33,10 +33,11 @@ services:
   public:
     <<: *app
     image: ${IWA_PUBLIC_IMAGE:-${IWA_APP_IMAGE:-iwa-app:local}}
-    secrets: [postgres_password, crawl_token, public_cursor_key, rustfs_access_key, rustfs_secret_key]
+    secrets: [public_postgres_password, crawl_token, public_cursor_key]
     environment:
       <<: *env
       IWA_ROLE: public
+      IWA_POSTGRES_PASSWORD_FILE: /run/secrets/public_postgres_password
       IWA_LISTEN: 0.0.0.0:8080
       IWA_PUBLIC_RATE_ALLOWANCE: ${IWA_PUBLIC_RATE_ALLOWANCE:-120}
       IWA_PUBLIC_RATE_WINDOW_SECONDS: ${IWA_PUBLIC_RATE_WINDOW_SECONDS:-60}
@@ -47,20 +48,19 @@ services:
       IWA_PUBLIC_CURSOR_KEY_FILE: /run/secrets/public_cursor_key
       IWA_PUBLIC_COPY_ACCESS_ENABLED: ${IWA_PUBLIC_COPY_ACCESS_ENABLED:-false}
       IWA_PUBLIC_BASE_URL: ${IWA_PUBLIC_BASE_URL:-}
-      IWA_RUSTFS_ACCESS_KEY_FILE: /run/secrets/rustfs_access_key
-      IWA_RUSTFS_SECRET_KEY_FILE: /run/secrets/rustfs_secret_key
-      IWA_RUSTFS_BUCKET: iwa-originals
-    ports: ["0.0.0.0:${IWA_PUBLIC_PORT:-8080}:8080"]
+    ports: ["127.0.0.1:${IWA_PUBLIC_PORT:-8080}:8080"]
   admin:
     <<: *app
     image: ${IWA_ADMIN_IMAGE:-${IWA_APP_IMAGE:-iwa-app:local}}
-    secrets: [postgres_password, crawl_token, rustfs_access_key, rustfs_secret_key]
+    secrets: [postgres_password, public_postgres_password, admin_password, crawl_token, rustfs_access_key, rustfs_secret_key]
     environment:
       <<: *env
       IWA_RUSTFS_ACCESS_KEY_FILE: /run/secrets/rustfs_access_key
       IWA_RUSTFS_SECRET_KEY_FILE: /run/secrets/rustfs_secret_key
       IWA_RUSTFS_BUCKET: iwa-originals
       IWA_ROLE: admin
+      IWA_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      IWA_PUBLIC_POSTGRES_PASSWORD_FILE: /run/secrets/public_postgres_password
       # Bound to the ingress network only: no other container can reach the listener.
       IWA_LISTEN: admin-ingress:8081
       IWA_CONTAINER_ADMIN: "true"
@@ -218,6 +218,10 @@ volumes:
   postgres_data: {}
   rustfs_data: {}
 secrets:
+  admin_password:
+    file: ${IWA_SECRETS_DIR:-./.secrets}/admin_password
+  public_postgres_password:
+    file: ${IWA_SECRETS_DIR:-./.secrets}/public_postgres_password
   postgres_password:
     file: ${IWA_SECRETS_DIR:-./.secrets}/postgres_password
   rustfs_access_key:

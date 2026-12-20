@@ -1,0 +1,13 @@
+[Unit]
+Description=Forward private IWA reader connections to the loopback API
+BindsTo=iwa-api-reader.socket
+After=iwa-api-reader.socket
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:8080
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_INET AF_UNIX

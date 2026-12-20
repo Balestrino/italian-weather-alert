@@ -82,6 +82,18 @@ class Environment:
                    "--project-directory", str(self.root), "-f", str(self.root / "compose.yaml")]
         if self.name != "development":
             command += ["-f", str(self.root / f"deploy/compose.{self.name}.yaml")]
+        # Let Compose resolve quoting, substitutions and duplicate keys. Only
+        # the enabled public service receives the scoped object credentials.
+        if "IWA_PUBLIC_COPY_ACCESS_ENABLED" in self.env_file.read_text():
+            try:
+                base = subprocess.check_output(
+                    [*command, "-p", self.project, "--profile", "*", "config", "--format", "json"],
+                    cwd=self.root, env=self.process_environment, stderr=subprocess.PIPE)
+            except subprocess.CalledProcessError as error:
+                raise EnvironmentError("Cannot resolve public copy settings (private output withheld).") from error
+            settings = json.loads(base)["services"]["public"].get("environment", {})
+            if settings.get("IWA_PUBLIC_COPY_ACCESS_ENABLED") == "true":
+                command += ["-f", str(self.root / "deploy/compose.public-copies.yaml")]
         return command + ["-p", self.project, *args]
 
     def capture(self, *args: str) -> bytes:
@@ -107,14 +119,9 @@ def docker_json(*args: str):
         raise EnvironmentError("Docker inspection failed (private output withheld).") from error
 
 
-def listener_host_ip(environment: str, name: str) -> str:
-    return "0.0.0.0" if environment == "development" and name == "public" else "127.0.0.1"
-
-
 def listener_origin(config: dict, name: str) -> str:
     ports = config["services"][name].get("ports", [])
-    environment = config["services"][name].get("environment", {}).get("IWA_ENVIRONMENT", "production")
-    expected = listener_host_ip(environment, name)
+    expected = "127.0.0.1"
     if len(ports) != 1 or ports[0].get("host_ip") != expected:
         raise EnvironmentError(f"{name} must publish one listener bound to {expected}.")
     return f"http://127.0.0.1:{ports[0]['published']}"
@@ -159,12 +166,16 @@ def inspect_boundaries(environment: Environment, config: dict, containers: list[
         if name in ("public", "admin"):
             listener_origin(config, name)
             expected = str(config["services"][name]["ports"][0]["published"])
-            expected_ip = listener_host_ip(environment.name, name)
+            expected_ip = "127.0.0.1"
             if len(published) != 1 or published[0]["HostIp"] != expected_ip or published[0]["HostPort"] != expected:
                 raise EnvironmentError(f"Unexpected actual listener binding for {name}.")
         elif bindings or published:
             raise EnvironmentError(f"Internal service {name} publishes a host port.")
         mounts = {mount["Destination"]: mount for mount in container["Mounts"]}
+        if name == "public":
+            allowed = {"/run/secrets/" + item["source"] for item in config["services"][name].get("secrets", [])}
+            if any(path.startswith("/run/secrets/") and path not in allowed for path in mounts):
+                raise EnvironmentError("Unexpected public secret mount (value withheld).")
         for volume in config["services"][name].get("volumes", []):
             if volume["type"] == "volume":
                 mount = mounts.get(volume["target"], {})

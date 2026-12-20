@@ -19,11 +19,14 @@ func TestListenerRoleSelectsOnlyItsInterface(t *testing.T) {
 				// router first would panic even though it would later be replaced.
 				public.Views = publicview.New(nil)
 			}
-			h := listenerHandler(role, nil, nil, public, backoffice.AdminRuntime{})
+			h := listenerHandler(role, nil, nil, public, backoffice.AdminRuntime{}, "test-password")
 			for _, path := range []string{"/health/ready", "/openapi.json", "/admin/status"} {
 				want := http.StatusNotFound
-				if path == "/health/ready" || (path == "/openapi.json" && role == "public") || (path == "/admin/status" && role == "admin") {
+				if path == "/health/ready" || (path == "/openapi.json" && role == "public") {
 					want = http.StatusOK
+				}
+				if role == "admin" && path != "/health/ready" {
+					want = http.StatusUnauthorized
 				}
 				w := httptest.NewRecorder()
 				h.ServeHTTP(w, httptest.NewRequest("GET", "http://127.0.0.1:8081"+path, nil))

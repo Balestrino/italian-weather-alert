@@ -18,14 +18,14 @@ The crawler service SHALL share a network only with the services that call it an
 - **THEN** that restriction is not applied and the documentation records which one and why
 
 ### Requirement: Administrative listener unreachable from other containers
-In a container deployment the administrative listener SHALL accept connections only through its own ingress network, which no other service joins. Requests that reach it through the published port SHALL keep working as before, including the configured private external origin. Outside containers the loopback-only rule SHALL continue to apply unchanged.
+In a container deployment the administrative listener SHALL accept connections only through its own ingress network, which no other service joins. Authenticated requests that reach it through the published port SHALL keep working as before, including the configured private external origin. Outside containers the loopback-only rule SHALL continue to apply unchanged.
 
 #### Scenario: A neighbouring container forges a local request
 - **WHEN** a container on any network shared with the administrative service connects to the administrative port with a loopback Host header
 - **THEN** the connection is not accepted
 
 #### Scenario: The operator uses the published port
-- **WHEN** an operator opens the administrative interface through the loopback port mapping or the configured private origin
+- **WHEN** an authenticated operator opens the administrative interface through the loopback port mapping or the configured private origin
 - **THEN** the interface responds as before
 
 #### Scenario: Container health check
@@ -80,3 +80,29 @@ A new version of PostgreSQL, the object store or the crawler SHALL be rehearsed 
 #### Scenario: A rehearsal cannot run
 - **WHEN** the resources needed for a rehearsal are not available
 - **THEN** the pinned version stays unchanged and the missing prerequisite is recorded
+
+### Requirement: Separate public service credentials
+The public process SHALL use a dedicated database login with explicit read
+grants and INSERT and DELETE only for saved views. It SHALL receive no root
+object keys.
+
+#### Scenario: Copies disabled
+- **WHEN** public copies are disabled
+- **THEN** no object credentials are mounted in public
+
+#### Scenario: Copies enabled
+- **WHEN** public copies are enabled
+- **THEN** the operator provisions a separate read identity limited to retained objects
+
+### Requirement: Private listener protection
+The administrative listener SHALL require a file-backed password for all
+routes except exact health probes, in addition to browser origin restrictions.
+Development SHALL publish on loopback with an optional filtered mesh relay.
+
+#### Scenario: Missing credentials
+- **WHEN** a local browser requests the dashboard without credentials
+- **THEN** it receives a challenge before any handler runs
+
+#### Scenario: Filter installation fails
+- **WHEN** the development host cannot load the reader firewall
+- **THEN** the private relay socket cannot start and loopback stays usable

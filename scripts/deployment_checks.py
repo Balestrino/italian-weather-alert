@@ -53,6 +53,22 @@ def validate_config(environment: Environment, config: dict) -> None:
         listener_origin(config, name)
     validate_admin_origin(environment, config)
     validate_topology(config)
+    public = config['services']['public']
+    expected = {'public_postgres_password', 'crawl_token', 'public_cursor_key'}
+    if public['environment'].get('IWA_PUBLIC_COPY_ACCESS_ENABLED') == 'true':
+        expected.update(('public_rustfs_access_key', 'public_rustfs_secret_key'))
+    if ({item['source'] for item in public['secrets']} != expected or
+            public['environment']['IWA_POSTGRES_PASSWORD_FILE'] != '/run/secrets/public_postgres_password'):
+        raise EnvironmentError('Unexpected public service credentials.')
+    for key in expected:
+        path = Path(config['secrets'][key]['file']).resolve()
+        if path.name != key or any(path == Path(config['secrets'][other]['file']).resolve()
+                                   for other in ('postgres_password', 'admin_password', 'rustfs_access_key', 'rustfs_secret_key')):
+            raise EnvironmentError('Public credential aliases a privileged secret.')
+    admin = config['services']['admin']
+    if (admin['environment'].get('IWA_ADMIN_PASSWORD_FILE') != '/run/secrets/admin_password' or
+            not {'admin_password', 'public_postgres_password'} <= {s['source'] for s in admin['secrets']}):
+        raise EnvironmentError('Missing admin password file setting.')
     for name, service in config['services'].items():
         if service.get('restart') != 'unless-stopped':
             raise EnvironmentError(f'{name} lacks the expected restart policy.')
@@ -166,7 +182,7 @@ def check_http(config: dict) -> list[bytes]:
     responses = []
     for role in ('public', 'admin'):
         origin = listener_origin(config, role)
-        paths = [('/health/ready', 200), ('/admin/status', 404 if role == 'public' else 200)]
+        paths = [('/health/ready', 200), ('/admin/status', 404 if role == 'public' else 401)]
         if role == 'public':
             paths += [('/config', 404), ('/debug/vars', 404)]
         for path, expected in paths:

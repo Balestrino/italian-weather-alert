@@ -1,0 +1,17 @@
+[Unit]
+Description=Private IWA development API for approved mesh readers
+DefaultDependencies=no
+BindsTo=iwa-api-filter.service
+After=iwa-api-filter.service network.target
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Socket]
+# Replace both the example IPv4 and device to match /etc/iwa-api-filter.nft.
+# Reapply even if the oneshot service is active but its rules were flushed.
+ExecStartPre=/usr/sbin/nft -f /etc/iwa-api-filter.nft
+BindToDevice=wt0
+ListenStream=192.0.2.1:8080
+
+[Install]
+WantedBy=multi-user.target
