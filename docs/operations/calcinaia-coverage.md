@@ -84,6 +84,24 @@ private `quotation-diagnosis-20261022` e `carry-forward-20261022`.
 
 ## Lavoro successivo e prove richieste
 
+### Seguito della verifica di novembre — 20 dicembre 2026
+
+[CLN-054](../territori/09-toscana/comuni/050004-calcinaia.md#cln-054--allerta-del-19-novembre-e-classificazione-dei-rilanci-comunali)
+corregge l’esclusione del 19 novembre in development. La rilettura dei
+dieci documenti della finestra di CLN-049 usa per ciascuno la versione e
+il run indicati oggi dall’API. Le versioni possono essere cambiate dal
+primo controllo. Tutti i documenti del campione hanno una classificazione
+positiva e un’estrazione completata senza provvedimenti locali.
+
+Per ripetere il controllo confrontare `version_id`, `interpretation_run_id`
+e il motivo in `quality.interpretation` con i risultati persistiti e il
+numero di misure. `measures_extracted` indica la conclusione della fase
+anche quando l’elenco è vuoto. Usare `known_at` per verificare la lettura
+storica. I rischi e gli orari del rilancio richiedono un controllo distinto
+sull’emissione CFR di riferimento. [TOS-026](../territori/09-toscana/README.md#tos-026--rischi-e-orari-nei-rilanci-di-calcinaia)
+aggiorna il confronto dell’11, 12 e 19 novembre. I casi storici fuori
+finestra rimangono separati.
+
 ### Verifica delle allerte — 28 novembre 2026
 
 Il controllo CLN-049 in development confronta le schede datate delle tre

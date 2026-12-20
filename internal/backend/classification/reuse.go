@@ -77,7 +77,8 @@ func RemapResult(old Result, segments []Segment, content Content, runID, version
 			return Result{}, false
 		}
 		body, _ := json.Marshal(Decision{Relevant: prior.Relevant, ReasonCode: prior.ReasonCode, EvidenceQuote: prior.EvidenceQuote})
-		if _, err := ParseDecision(string(body), segment.Content()); err != nil {
+		decision, err := ParseDecision(string(body), segment.Content())
+		if err != nil || decision.Relevant != prior.Relevant || decision.ReasonCode != prior.ReasonCode {
 			return Result{}, false
 		}
 		prior.DocumentVersionID = versionID

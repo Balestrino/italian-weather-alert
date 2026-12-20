@@ -22,6 +22,11 @@ Gli identificativi aiutano a riconoscere le fonti nel registro dell'ambiente; no
 
 ## Guida operativa
 
+Per i rilanci comunali confrontare ogni intervallo con la riga della
+stessa emissione di criticità e della stessa zona. Conservare il nome
+completo del rischio. La menzione del reticolo minore nella denominazione
+dei temporali forti può far apparire un secondo rischio autonomo (TOS-026).
+
 Per verificare la continuità, confrontare emissione, primo salvataggio,
 proiezione e intervallo fra due controlli completi (TOS-025). Controllare
 separatamente i dati della zona e la fonte comunale nella risposta API.
@@ -149,6 +154,28 @@ registra la revisione dell’assistente su delega esplicita dell’operatore.
 | Pontedera | `050029` | [Guida comunale](comuni/050029-pontedera.md) |
 
 ## Registro delle scoperte
+
+### TOS-026 — Rischi e orari nei rilanci di Calcinaia
+
+Il 2026-12-20 in development sono state rilette le tabelle HTML originali
+di `cfr-criticality` per A4 nelle emissioni del 10, 11, 12, 18 e 19
+novembre 2026. Il confronto riguarda gli avvisi comunali di Calcinaia
+rev. 2 per l’11, il 12 e il 19 novembre (CLN-049 e CLN-054).
+
+- Per l’11 novembre la tabella del 10 distingue il reticolo minore fino
+  alle 12 e i temporali forti con rischio idrogeologico-idraulico sul
+  reticolo minore dalle 12 alle 23.59. Il testo comunale riporta la stessa
+  successione. La seconda denominazione corrisponde alla voce temporali.
+- Per il 12 novembre la tabella dell’11 descrive temporali forti nella
+  fascia 09–23.59. L’avviso comunale indica il reticolo minore. L’emissione
+  del 12 riporta temporali in corso. L’orario comune non risolve la
+  differenza. Per il livello regionale vale il prodotto CFR.
+- Per il 19 novembre le due fasce dell’avviso comunale coincidono con
+  l’emissione del 18. L’emissione successiva del 19 riporta per A4 il
+  vento in corso. Tenere distinte le due edizioni.
+
+Confronto documentale, senza variazioni al parser o alla pubblicazione
+regionale. Registro privato di Calcinaia `classification-20261220`.
 
 ### TOS-025 — Controlli indipendenti e tempi della proiezione
 

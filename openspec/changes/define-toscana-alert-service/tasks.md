@@ -1020,3 +1020,14 @@ and private record `matching-20261220`.
 with the race detector passed. Development receipts preserve both sources’
 supported action and subject where available. Missing act identity still
 prevents confirmation. See CLN-053 and private record `semantic-20261220`.
+
+## 41. Recover an explicit municipal warning — 20 December 2026
+
+- [x] 41.1 Verify the retained classification input and the exclusion of the 19 November Calcinaia notice. Reproduce the negative result and stale reuse with synthetic evidence.
+- [x] 41.2 Version the explicit announcement check, preserve literal support, legacy behavior and invalid-output rejection. Check negatives, reuse and catalog coexistence.
+- [x] 41.3 Replay retained negative classifications without model calls, reprocess the affected version in development and check both current and historical API reads. Review the November sample against the relevant CFR editions.
+
+**41 verified — 20 December 2026.** Classification and extraction succeeded
+on the selected version. The historic exclusion remains readable. No local
+measure was inferred. The risk wording for 12 November remains unresolved.
+See CLN-054, TOS-026 and private record `classification-20261220`.

@@ -54,6 +54,12 @@ dell’avviso e le risorse comuni. Gli elenchi e i rimandi ad altre notizie
 possono ripetere lo stesso titolo. Se più articoli restano compatibili,
 conservare l’ambiguità anche quando uno è più recente.
 
+Per un avviso meteo, verificare il motivo della classificazione, il
+passaggio citato e l’esito dell’estrazione della versione mostrata dall’API.
+CLN-054 aggiorna il caso del 19 novembre in CLN-049. Un rilancio può
+essere pertinente senza contenere un provvedimento comunale. Confrontare
+separatamente i rischi con le singole emissioni CFR (TOS-026).
+
 CLN-053 distingue l’abbinamento dell’articolo dalla verifica della misura.
 Controllare prima completezza e classificazione, poi le estrazioni sui due
 canali. Per le misure compatibili verificare numero e data dell’ordinanza.
@@ -283,6 +289,27 @@ attesi revisionati e i casi non eseguiti completati. Un recupero dell'acquisizio
 o un test sintetico positivo non chiude da solo quel report. Vedere CLN-005.
 
 ## Registro delle scoperte
+
+### CLN-054 — Allerta del 19 novembre e classificazione dei rilanci comunali
+
+Il 2026-12-20 in development, sul sito del Comune rev. 2, la verifica del
+testo conservato per la classificazione ha confermato il falso negativo
+di CLN-049. Il segmento conteneva il messaggio di allerta e i due rischi.
+La citazione a sostegno dell’esclusione riguardava il piè di pagina.
+
+Correzione applicata e verificata sulla sola versione interessata. Dopo
+la validazione della risposta del modello, il classificatore riconosce
+alcune formule esplicite di emissione o proroga con colore, rischio e
+orari nello stesso passaggio. La versione rielaborata risulta pertinente
+con motivo `regional_warning`. L’estrazione è completata senza misure
+locali. La lettura storica precedente alla correzione conserva l’esclusione.
+
+La [verifica del campione](../../../operations/calcinaia-coverage.md#seguito-della-verifica-di-novembre--20-dicembre-2026)
+e [TOS-026](../README.md#tos-026--rischi-e-orari-nei-rilanci-di-calcinaia)
+distinguono le misure locali dalle allerte regionali. Rimane aperta la
+differenza di denominazione del rischio per il 12 novembre. Vedere il
+[task 41](../../../../openspec/changes/define-toscana-alert-service/tasks.md)
+e il registro privato `classification-20261220`.
 
 ### CLN-053 — Confronto delle misure locali
 

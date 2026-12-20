@@ -151,6 +151,8 @@ func parseDecision(raw string, content Content, literalMatch func(string, string
 	if !decision.Relevant {
 		if operative, ok := explicitOperativeEvidence(content.Text); ok {
 			decision = Decision{Relevant: true, ReasonCode: "local_weather_measure", EvidenceQuote: operative}
+		} else if warning := explicitWarningEvidence(content); warning != "" {
+			decision = Decision{Relevant: true, ReasonCode: "regional_warning", EvidenceQuote: warning}
 		}
 	}
 	return decision, nil

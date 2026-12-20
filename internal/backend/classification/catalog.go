@@ -47,11 +47,11 @@ func RegisterCatalog(ctx context.Context, store catalogStore, adapter, model str
 	if adapter == "local-openai-chat" {
 		promptID, promptBody, promptRevision = "classification-prompt-local-relevance-it-v7-json-20261007", LocalPromptBody, "local-v7-json-20261007"
 	}
-	configurationRevision := "v9-json-20261007"
+	configurationRevision := "v10-warning-20261220"
 	if adapter == "local-openai-chat" {
-		configurationRevision = "v9-local-v8-json-20261007"
+		configurationRevision = "v10-local-v8-warning-20261220"
 	}
-	configurationID := stableID("classification-config", modelID, promptID, "decoded-json-literal-evidence-options-reason-pair-v9")
+	configurationID := stableID("classification-config", modelID, promptID, "decoded-json-literal-evidence-options-warning-v10")
 	if adapter == "local-openai-chat" {
 		configurationID = stableID("classification-config", configurationID, inference.LocalChatPolicyVersion, LocalLiteralVersion)
 	}
@@ -61,7 +61,7 @@ func RegisterCatalog(ctx context.Context, store catalogStore, adapter, model str
 	if err := store.RegisterPrompt(ctx, processing.PromptVersion{ID: promptID, Name: "toscana-relevance", Stage: "classification", Revision: promptRevision, Body: promptBody, CreatedAt: createdAt}); err != nil {
 		return Catalog{}, err
 	}
-	if err := store.RegisterConfiguration(ctx, processing.ConfigurationVersion{ID: configurationID, Name: inference.LocalChatConfigurationName(adapter, "full-document-relevance", modelID), Stage: "classification", Revision: configurationRevision, ModelVersionID: &modelID, PromptVersionID: &promptID, LogicVersion: "decoded-json-literal-evidence-options-reason-pair-v6", Settings: localClassificationSettings(adapter, json.RawMessage(`{"max_segment_text_bytes":12288,"max_completion_tokens_per_segment":4096,"input":"decoded_json_visible_scalars_plus_retained_text_and_ocr_in_deterministic_segments","json_provenance":"retained_resource_json_pointer_and_prepared_text_offsets","evidence_options":"short_contiguous_literal_passages_schema_enum","document_merge":"any_relevant","reason_pair":"false_requires_not_relevant_true_requires_positive_reason","source_categories_decisive":false,"qwen_enable_thinking":false,"normalization":"typographic_apostrophes_to_ascii_with_source_offsets","literal_evidence":"single_contiguous_normalized_match_returning_verbatim_source","negative_override":"high_precision_explicit_local_operative_formula_only"}`)), CreatedAt: createdAt}); err != nil {
+	if err := store.RegisterConfiguration(ctx, processing.ConfigurationVersion{ID: configurationID, Name: inference.LocalChatConfigurationName(adapter, "full-document-relevance", modelID), Stage: "classification", Revision: configurationRevision, ModelVersionID: &modelID, PromptVersionID: &promptID, LogicVersion: "decoded-json-literal-evidence-options-warning-v10", Settings: localClassificationSettings(adapter, json.RawMessage(`{"max_segment_text_bytes":12288,"max_completion_tokens_per_segment":4096,"input":"decoded_json_visible_scalars_plus_retained_text_and_ocr_in_deterministic_segments","json_provenance":"retained_resource_json_pointer_and_prepared_text_offsets","evidence_options":"short_contiguous_literal_passages_schema_enum","document_merge":"any_relevant","reason_pair":"false_requires_not_relevant_true_requires_positive_reason","source_categories_decisive":false,"qwen_enable_thinking":false,"normalization":"typographic_apostrophes_to_ascii_with_source_offsets","literal_evidence":"single_contiguous_normalized_match_returning_verbatim_source","negative_override":"explicit_local_operative_or_timed_weather_announcement_v1"}`)), CreatedAt: createdAt}); err != nil {
 		return Catalog{}, err
 	}
 	result := Catalog{ModelVersionID: modelID, ConfigurationVersionID: configurationID}

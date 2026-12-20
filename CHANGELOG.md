@@ -4,6 +4,7 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-12-20 [Fixed] Recover explicit municipal weather announcements from negative footer classifications, reject stale reuse and verify the November Calcinaia sample against CFR editions.
 - 2026-12-20 [Fixed] Verify explicit local measure evidence across municipal and platform notices, preserve OCR offsets and distinguish missing extractions from unresolved acts.
 - 2026-12-20 [Fixed] Match Cittadino Informato notices against municipal articles, exclude listings and keep conflicting title, body or attachment matches unresolved.
 - 2026-12-20 [Fixed] Keep the Calcinaia municipal website primary in automatic Cittadino Informato comparisons and reserve the supporting register for referenced acts.

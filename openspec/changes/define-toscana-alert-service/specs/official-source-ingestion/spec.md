@@ -4,6 +4,22 @@ Collect Toscana regional and municipal publications with verifiable authority, r
 
 ## ADDED Requirements
 
+### Requirement: Explicit weather announcements in original text
+A validated negative decision under the current classifier SHALL be reconsidered
+when a single original text segment explicitly announces the issue or extension
+of a weather warning with a recognized color, risk and both clock times in one
+continuous passage. The classifier SHALL preserve that literal evidence and
+version this decision rule separately from earlier configurations.
+
+#### Scenario: An irrelevant footer hides an explicit warning
+- **WHEN** a complete municipal notice contains a supported warning announcement and the model returns a valid negative decision citing the footer
+- **THEN** the classifier SHALL retain the announcement as evidence of relevance and allow ordinary extraction. It SHALL NOT infer a local measure, zone, originating bulletin or regional validity
+- **AND** a cached negative whose decision changes on validation SHALL be ineligible for reuse. Selected reprocessing SHALL preserve prior runs and historical reads
+
+#### Scenario: A notice merely mentions a warning
+- **WHEN** a notice contains keywords, a simulation, a negated issue, or an incomplete unsupported formula
+- **THEN** the announcement rule SHALL leave the negative decision unchanged. It SHALL NOT rescue invalid provider output, join JSON fields or borrow evidence from attachments
+
 ### Requirement: Decoded JSON classification evidence
 Classification of retained JSON SHALL use bounded decoded visible scalar content, with resource and scalar provenance, rather than requiring quotations to reproduce serialized escapes or HTML tags. It SHALL preserve complete relevant input coverage, reject fabricated/paraphrased quotes and keep model/preparation changes and previous attempts versioned.
 
