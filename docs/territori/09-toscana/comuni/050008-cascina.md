@@ -2,7 +2,7 @@
 tipo: "comune"
 codice_regione: "09"
 codice_istat: "050008"
-ultima_revisione: "2026-10-21"
+ultima_revisione: "2026-12-20"
 ---
 
 # Cascina
@@ -25,6 +25,10 @@ Comune di Cascina, provincia di Pisa, ISTAT `050008`. Fonte IWA: `cascina-munici
 La prima consultazione web del 2026-10-02 non aveva restituito il contenuto dell'archivio. La successiva consultazione dello stesso giorno ha restituito gli Avvisi e la [notizia Allerta arancione, aperto il COC](https://www.comune.cascina.pi.it/it/news/119346/allerta-arancione-aperto-il-coc). Quest'ultima collega nel footer un Piano di miglioramento in PDF su un host S3 esterno. La nuova osservazione supera il limite della prima consultazione, senza dimostrare disponibilità continua del crawler.
 
 ## Guida operativa
+
+CAS-010 estende la diagnosi di CAS-009 agli Avvisi già in raccolta.
+Se il controllo si ferma, verificare gli allegati anche delle notizie
+estranee al meteo e gli URL scoperti ancora privi di versione.
 
 CAS-008 spiega l'assenza di allerte di Cascina nelle interfacce. Le allerte
 regionali arrivano dai prodotti CFR della zona A4 e, in development, sono
@@ -88,6 +92,22 @@ CAS-004 risolve date e selezione degli allegati nel perimetro esaminato. Monitor
 CAS-005 non risolve blocchi o entitlement del provider: un documento nuovo e non equivalente richiede la propria elaborazione. Il riuso con risultato validato è verificato su fixture e PostgreSQL isolato; controlli ordinari senza nuovi contenuti non costituiscono una prova di interpretazione semantica della fonte.
 
 ## Registro delle scoperte
+
+### CAS-010 — Allegato obbligatorio esterno nel controllo ordinario
+
+Verifica del 2026-12-20 in development, registro privato `audit-flow-20261220`.
+Osservazione confermata sui dati conservati, senza modifiche operative.
+
+Nella revisione 4 un PDF richiesto nel contenuto di un avviso rinvia a
+`cloud-ita.municipiumapp.it/s3/1520/allegati/`. Il permesso di CAS-004
+copre un altro host. Il collector conserva la mancanza come `forbidden`
+e interrompe il giro prima dei documenti successivi. Questo esito deriva
+dalla regola locale e non dimostra un rifiuto HTTP del sito.
+
+[Raccolta programmata](../../../../internal/backend/acquisition/preview.go).
+Si propone di verificare separatamente il secondo host e di isolare
+l’errore al singolo documento mantenendo incompleto il controllo.
+Verificare poi i documenti successivi e il recupero dell’allegato.
 
 ### CAS-001 — Separare l'errore di raccolta dalla sua causa
 

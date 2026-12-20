@@ -2,7 +2,7 @@
 tipo: "comune"
 codice_regione: "09"
 codice_istat: "050004"
-ultima_revisione: "2026-10-24"
+ultima_revisione: "2026-12-20"
 ---
 
 # Calcinaia
@@ -41,6 +41,9 @@ CFR originario per livelli regionali; non trasferire l'autorevolezza a tutti i
 contenuti del dominio o dedurre assenza di avvisi da un elenco vuoto.
 
 ## Guida operativa
+
+Per i confronti di Cittadino Informato con esito `primary_source_ambiguous`,
+controllare se il verificatore include l’albo insieme al sito primario (CLN-050).
 
 CLN-048 completa il seguito dei sei casi prioritari con PDF. Una verifica
 completa successiva alla preview può ora fornire il PDF obbligatorio omesso,
@@ -255,6 +258,24 @@ attesi revisionati e i casi non eseguiti completati. Un recupero dell'acquisizio
 o un test sintetico positivo non chiude da solo quel report. Vedere CLN-005.
 
 ## Registro delle scoperte
+
+### CLN-050 — Fonte primaria nel confronto con Cittadino Informato
+
+Verifica del 2026-12-20 in development, registro privato `audit-flow-20261220`.
+Osservazione confermata sui dati conservati, senza modifiche operative.
+
+Per gli avvisi del 18 e del 19–20 dicembre, il dettaglio API identifica
+la versione acquisita e classificata come rilancio regionale. Una misura
+locale richiede evidenza propria. Nel confronto automatico delle misure
+il verificatore considera anche l’albo di supporto come fonte comunale
+concorrente. Una prova sintetica riproduce l’ambiguità in entrambi gli
+ordini delle due fonti. La raccolta diretta rimane indipendente.
+
+[Selezione della fonte](../../../../internal/backend/domain/verification_worker.go)
+e [specifica](../../../../openspec/changes/define-toscana-alert-service/specs/official-source-ingestion/spec.md).
+Si propone di escludere l’albo dalla scelta della fonte primaria, mantenendolo
+per gli atti citati. Riprovare anche con due vere fonti primarie e verificare
+che in quel caso il confronto resti sospeso.
 
 ### CLN-048 — PDF verificati dopo la preview e merge degli ambiti incerti
 

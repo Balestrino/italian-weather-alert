@@ -1,7 +1,7 @@
 ---
 tipo: "regione"
 codice_regione: "09"
-ultima_revisione: "2026-10-07"
+ultima_revisione: "2026-12-20"
 ---
 
 # Toscana
@@ -21,6 +21,10 @@ Regione Toscana, codice `09`. Questa scheda distingue i prodotti del Centro Funz
 Gli identificativi aiutano a riconoscere le fonti nel registro dell'ambiente; non ne indicano l'attivazione. Consultazione documentale: 2026-10-02. Il canale di monitoraggio è riferito dalla [specifica di acquisizione](../../../openspec/changes/define-toscana-alert-service/specs/official-source-ingestion/spec.md); la consultazione web usata per questa scheda non ne ha verificato il contenuto.
 
 ## Guida operativa
+
+Per verificare la continuità, confrontare emissione, primo salvataggio,
+proiezione e intervallo fra due controlli completi (TOS-025). Controllare
+separatamente i dati della zona e la fonte comunale nella risposta API.
 
 TOS-022 aggiorna il seguito di TOS-021: la fusione `cfr-graphics-v5` confronta
 il massimo giornaliero con tutti gli intervalli precisi e conserva le successioni
@@ -145,6 +149,24 @@ registra la revisione dell’assistente su delega esplicita dell’operatore.
 | Pontedera | `050029` | [Guida comunale](comuni/050029-pontedera.md) |
 
 ## Registro delle scoperte
+
+### TOS-025 — Controlli indipendenti e tempi della proiezione
+
+Verifica del 2026-12-20 in development, registro privato `audit-flow-20261220`.
+Osservazione confermata sui dati conservati, senza modifiche operative.
+
+Il worker sceglie la fonte in scadenza. La raccolta comunale può partire anche
+senza una nuova emissione CFR. Per i tre prodotti il codice assegna di norma
+`partial` alla proiezione, anche con originali completi. Esaminare i fatti e
+le limitazioni di ogni prodotto. In particolare, la vigilanza può conservare
+simboli irrisolti e il monitoraggio narrativo non determina un nuovo livello.
+La vista A4 può mostrare i dati regionali anche quando la fonte comunale
+risulta indisponibile.
+
+[Worker](../../../internal/backend/acquisition/worker.go) e
+[proiezione CFR](../../../internal/backend/domain/regional_projection.go).
+Al prossimo ciclo confrontare i riferimenti della vista con le versioni
+conservate e misurare eventuali ritardi anche dopo il recupero.
 
 ### TOS-024 — Allerte «in corso» limitate e verde esplicito (cfr-graphics-v7)
 

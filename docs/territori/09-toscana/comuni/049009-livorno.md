@@ -2,7 +2,7 @@
 tipo: "comune"
 codice_regione: "09"
 codice_istat: "049009"
-ultima_revisione: "2026-10-22"
+ultima_revisione: "2026-12-20"
 ---
 
 # Livorno
@@ -22,6 +22,10 @@ Comune di Livorno, provincia di Livorno, ISTAT `049009`. Fonte IWA: `livorno-mun
 La [notizia comunale esaminata](https://www.comune.livorno.it/it/news/133640/allerta-arancio-per-forti-temporali-con-rischio-idrogeologico-e-idraulico-del-reticolo-minore) collega l'ordinanza n. 303 del 20 agosto 2026 nella sezione Allegati e una guida alla navigazione nel footer. I due PDF sono su domini Municipium distinti da quello della pagina. Consultazione documentale: 2026-10-02; il contenuto può cambiare.
 
 ## Guida operativa
+
+Per gli avvisi che cambiano a ogni controllo, seguire
+`interpretation_preflight.representative_version_id` fino all’esito
+dell’estrazione prima di valutare la copertura (LIV-015).
 
 Per timeout OCR ricorrenti, confrontare anche hash del PDF, input delle chiamate
 e versioni HTML (LIV-010). Nel campione confrontato cambiano soltanto i token
@@ -82,6 +86,19 @@ LIV-005 ha corretto il limite di accesso registrato in LIV-004: la prima prova H
 Per verificare il recupero usare il trasporto dell'applicazione nell'ambiente interessato, conservare il risultato e validare il PDF, oltre allo stato HTTP. Un esito del browser o di un altro client non sostituisce la verifica di `DirectHTTP`. Prima di considerare completo un giro verificare anche persistenza, riferimenti e tutti gli allegati necessari. Gestire i fallimenti temporanei con retry limitati e cadenze della fonte; un rifiuto persistente richiede diagnosi o un canale ufficiale alternativo verificato.
 
 ## Registro delle scoperte
+
+### LIV-015 — Esito delle versioni equivalenti
+
+Verifica del 2026-12-20 in development, registro privato `audit-flow-20261220`.
+Osservazione confermata sui dati conservati, senza modifiche operative.
+
+Per alcuni avvisi di novembre il controllo ha conservato una versione
+completa equivalente a una precedente. L’estrazione sulla versione di
+riferimento risulta `uninterpreted` per `extraction_evidence_invalid`.
+Il nuovo salvataggio non risolve il rifiuto delle evidenze.
+
+Confrontare le citazioni rifiutate con gli originali e verificare un
+eventuale recupero sulle versioni equivalenti, separatamente da LIV-014.
 
 ### LIV-014 — Misure dell'allerta arancione finalmente salvate
 

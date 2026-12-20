@@ -4,6 +4,7 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-12-20 [Changed] Document Toscana acquisition gaps, attachment handling in Cascina and ambiguity between the Calcinaia website and its supporting register.
 - 2026-12-20 [Changed] Record successful Calcinaia API responses for both authorized readers and distinguish HTTP delivery from downstream processing.
 - 2026-12-20 [Fixed] Fix slow status pages with separate readiness and coverage deadlines, verify the local admin upgrade and retain the independent NetBird checks.
 - 2026-12-20 [Changed] Restrict development API ingress to two NetBird readers with a host filter, document SSH administration and check Calcinaia access from each reader.
