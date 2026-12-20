@@ -22,6 +22,11 @@ Gli identificativi aiutano a riconoscere le fonti nel registro dell'ambiente; no
 
 ## Guida operativa
 
+TOS-027 introduce il confronto periodico con le tabelle storiche della
+criticità. Per un avviso con più rischi controllare una ricevuta per
+fascia e la versione regionale selezionata. Consultare lo stato
+della mappatura prima di interpretare la coincidenza dei campi.
+
 Per i rilanci comunali confrontare ogni intervallo con la riga della
 stessa emissione di criticità e della stessa zona. Conservare il nome
 completo del rischio. La menzione del reticolo minore nella denominazione
@@ -154,6 +159,22 @@ registra la revisione dell’assistente su delega esplicita dell’operatore.
 | Pontedera | `050029` | [Guida comunale](comuni/050029-pontedera.md) |
 
 ## Registro delle scoperte
+
+### TOS-027 — Confronto automatico con le tabelle storiche
+
+Il 2026-12-20 in development, per la criticità rev. 3 e il sito di
+Calcinaia rev. 2, il controllo automatico ha riprodotto i riscontri di
+TOS-026. La ricerca usa la zona associata all’intero comune e la data di
+fine dell’intervallo. Rilegge le righe HTML delle edizioni conservate e
+le confronta con gli orari locali dell’avviso. Una riga “in corso”
+non dimostra l’inizio originario del fenomeno.
+
+La stessa riga ripetuta nella stessa emissione vale una volta. Righe o
+emissioni differenti ugualmente compatibili restano ambigue. La data
+di ricerca, la zona e l’applicabilità della mappatura sono documentate
+separatamente dalle prove del Comune. La verifica lascia invariati i
+livelli regionali. Vedere [CLN-055](comuni/050004-calcinaia.md#cln-055--confronto-automatico-dei-rilanci-con-le-emissioni-cfr)
+e il registro privato di Calcinaia `regional-notices-20261220`.
 
 ### TOS-026 — Rischi e orari nei rilanci di Calcinaia
 

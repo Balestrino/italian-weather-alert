@@ -108,6 +108,29 @@ func (w *VerificationWorker) RunOnce(ctx context.Context, at time.Time) (int, er
 		return 0, err
 	}
 	count := 0
+	// Collect municipal evidence independently of the secondary channel.
+	// Reuse loaded articles and existing platform checks within this cycle.
+	sites := map[string][]verificationDocument{}
+	platforms := map[string][]verificationSourceState{}
+	for _, source := range sources {
+		if source.Configuration.CittadinoInformato != nil {
+			platforms[source.Territory] = append(platforms[source.Territory], source)
+		}
+	}
+	for _, source := range sources {
+		if source.Product != "municipal" || !source.isPrimaryChannel() || !source.Enabled {
+			continue
+		}
+		if !reviewedArticles(source) && !slices.ContainsFunc(platforms[source.Territory], func(p verificationSourceState) bool { return p.Enabled }) {
+			continue
+		}
+		docs, err := w.documents(ctx, source, at)
+		if err != nil {
+			return count, err
+		}
+		sites[source.Territory] = append(sites[source.Territory], docs...)
+	}
+	platformMatches := map[int64][]int64{}
 	for _, platform := range sources {
 		if platform.Configuration.CittadinoInformato == nil || !platform.Enabled {
 			continue
@@ -116,26 +139,17 @@ func (w *VerificationWorker) RunOnce(ctx context.Context, at time.Time) (int, er
 		if err != nil {
 			return count, err
 		}
-		var municipal, regional []verificationDocument
+		municipal := sites[platform.Territory]
+		var regional []verificationDocument
 		for _, primary := range sources {
-			if !primary.isPrimaryChannel() || !primary.Enabled {
-				continue
-			}
-			if primary.Product == "municipal" && primary.Territory != platform.Territory {
-				continue
-			}
-			if primary.Product != "municipal" && (primary.Product != ProductCriticality || !slices.Contains([]string{"09", "toscana", "regione toscana"}, strings.ToLower(primary.Territory))) {
+			if !primary.isPrimaryChannel() || !primary.Enabled || primary.Product != ProductCriticality || !slices.Contains([]string{"09", "toscana", "regione toscana"}, strings.ToLower(primary.Territory)) {
 				continue
 			}
 			docs, err := w.documents(ctx, primary, at)
 			if err != nil {
 				return count, err
 			}
-			if primary.Product == "municipal" {
-				municipal = append(municipal, docs...)
-			} else {
-				regional = append(regional, docs...)
-			}
+			regional = append(regional, docs...)
 		}
 		for _, candidate := range candidates {
 			var metadata struct {
@@ -151,34 +165,63 @@ func (w *VerificationWorker) RunOnce(ctx context.Context, at time.Time) (int, er
 			if err != nil {
 				return count, err
 			}
+			if len(requests) > 0 {
+				for _, check := range requests[0].Checks {
+					if check.Role == "municipal" && check.State == "available" {
+						platformMatches[check.VersionID] = append(platformMatches[check.VersionID], candidate.Version.ID)
+					}
+				}
+			}
 			for _, request := range requests {
-				// Check times are evidence inspection times, not part of the stable
-				// semantic state. Skip an already persisted state before calling the
-				// strict request-id/input collision guard.
-				identity := request
-				identity.Checks = slices.Clone(request.Checks)
-				for i := range identity.Checks {
-					identity.Checks[i].CheckedAt = time.Time{}
-				}
-				prefix := "automatic-v1-" + verificationHash(identity) + ":"
-				var previousID int64
-				var previousRequest string
-				err := w.Store.pool.QueryRow(ctx, "SELECT id,request_id FROM domain_verification_receipts WHERE candidate_source_id=$1 AND candidate_key=$2 ORDER BY id DESC LIMIT 1", request.Candidate.SourceID, request.CandidateKey).Scan(&previousID, &previousRequest)
-				if err != nil && err != pgx.ErrNoRows {
+				added, err := w.recordAutomatic(ctx, request, at)
+				if err != nil {
 					return count, err
 				}
-				if strings.HasPrefix(previousRequest, prefix) {
-					continue
-				}
-				request.RequestID = prefix + strconv.FormatInt(previousID, 10)
-				if _, err := w.Store.VerifyMultiSource(ctx, w.Documents, request, at); err != nil {
-					return count, err
-				}
-				count++
+				count += added
 			}
 		}
 	}
+	for _, source := range sources {
+		if !reviewedArticles(source) || !source.Enabled {
+			continue
+		}
+		var platform verificationSourceState
+		if configured := platforms[source.Territory]; len(configured) == 1 {
+			platform = configured[0]
+		}
+		added, err := w.compareNotices(ctx, at, source, sites[source.Territory], sources, platform, platformMatches)
+		count += added
+		if err != nil {
+			return count, err
+		}
+	}
 	return count, nil
+}
+
+func (w *VerificationWorker) recordAutomatic(ctx context.Context, request VerificationRequest, at time.Time) (int, error) {
+	// Check times are evidence inspection times, not part of the stable
+	// semantic state. Skip an already persisted state before calling the
+	// strict request-id/input collision guard.
+	identity := request
+	identity.Checks = slices.Clone(request.Checks)
+	for i := range identity.Checks {
+		identity.Checks[i].CheckedAt = time.Time{}
+	}
+	prefix := "automatic-v1-" + verificationHash(identity.identity()) + ":"
+	var previousID int64
+	var previousRequest string
+	err := w.Store.pool.QueryRow(ctx, "SELECT id,request_id FROM domain_verification_receipts WHERE candidate_source_id=$1 AND candidate_key=$2 ORDER BY id DESC LIMIT 1", request.Candidate.SourceID, request.CandidateKey).Scan(&previousID, &previousRequest)
+	if err != nil && err != pgx.ErrNoRows {
+		return 0, err
+	}
+	if strings.HasPrefix(previousRequest, prefix) {
+		return 0, nil
+	}
+	request.RequestID = prefix + strconv.FormatInt(previousID, 10)
+	if _, err := w.Store.VerifyMultiSource(ctx, w.Documents, request, at); err != nil {
+		return 0, err
+	}
+	return 1, nil
 }
 
 func (w *VerificationWorker) sources(ctx context.Context, at time.Time) ([]verificationSourceState, error) {

@@ -54,6 +54,12 @@ dell’avviso e le risorse comuni. Gli elenchi e i rimandi ad altre notizie
 possono ripetere lo stesso titolo. Se più articoli restano compatibili,
 conservare l’ambiguità anche quando uno è più recente.
 
+Per i rilanci con orari espliciti, leggere il
+[confronto automatico](../../../operations/cittadino-informato.md#confronto-tra-avviso-comunale-e-criticità-cfr)
+sulla fonte candidata `calcinaia-municipal` (CLN-055). Verificare il
+sommario separatamente dalla descrizione. Una singola notizia può avere
+più finestre ed esiti diversi.
+
 Per un avviso meteo, verificare il motivo della classificazione, il
 passaggio citato e l’esito dell’estrazione della versione mostrata dall’API.
 CLN-054 aggiorna il caso del 19 novembre in CLN-049. Un rilancio può
@@ -289,6 +295,27 @@ attesi revisionati e i casi non eseguiti completati. Un recupero dell'acquisizio
 o un test sintetico positivo non chiude da solo quel report. Vedere CLN-005.
 
 ## Registro delle scoperte
+
+### CLN-055 — Confronto automatico dei rilanci con le emissioni CFR
+
+Il 2026-12-20 in development, sul sito comunale rev. 2 e su
+`cfr-criticality` rev. 3, le prove sugli originali conservati hanno
+chiarito CLN-049 e CLN-054. Per l’11 novembre il sommario comunale
+accorpa i rischi, mentre la descrizione distingue due fasce. Le due
+righe della descrizione concordano con il CFR. Il 12 novembre la
+differenza di rischio rimane visibile a parità di orari. Per il 19
+novembre il confronto separa reticolo minore e vento.
+
+Correzione applicata e verificata con prove sintetiche, PostgreSQL isolato
+e ricevute automatiche. Il controllo registra il passaggio originale di
+ciascuna fascia e segnala eventuali divergenze del sommario. Più emissioni
+compatibili richiedono ancora verifica. L’applicabilità temporale della
+mappatura di zona resta irrisolta. Non dedurre conferma di edizione,
+assenza di allerta o accettazione della fonte.
+
+Vedere [TOS-027](../README.md#tos-027--confronto-automatico-con-le-tabelle-storiche),
+[task 42](../../../../openspec/changes/define-toscana-alert-service/tasks.md)
+e registro privato `regional-notices-20261220`.
 
 ### CLN-054 — Allerta del 19 novembre e classificazione dei rilanci comunali
 

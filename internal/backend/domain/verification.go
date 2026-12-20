@@ -44,6 +44,7 @@ type VerificationCheck struct {
 }
 
 type VerificationRequest struct {
+	notice            *NoticeComparison    // worker-only, never populated from a submitted request
 	ComparisonOnly    bool                 `json:"comparison_only,omitempty"`
 	RequestID         string               `json:"request_id"`
 	CandidateKey      string               `json:"candidate_key"`
@@ -94,6 +95,7 @@ type ChannelVerification struct {
 }
 
 type VerificationReceipt struct {
+	Notice            *NoticeComparison     `json:"notice_comparison,omitempty"`
 	ID                int64                 `json:"id,omitempty"`
 	RequestID         string                `json:"request_id"`
 	CandidateKey      string                `json:"candidate_key"`
@@ -283,4 +285,15 @@ func verificationInterval(raw string) (time.Time, time.Time, bool) {
 	start, e1 := time.Parse(time.RFC3339, a)
 	end, e2 := time.Parse(time.RFC3339, b)
 	return start.UTC(), end.UTC(), e1 == nil && e2 == nil && end.After(start)
+}
+
+// Keep the existing request hashes for manual and platform comparisons.
+func (r VerificationRequest) identity() any {
+	if r.notice == nil {
+		return r
+	}
+	return struct {
+		Request VerificationRequest
+		Notice  NoticeComparison
+	}{r, *r.notice}
 }

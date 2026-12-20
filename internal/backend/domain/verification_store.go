@@ -20,15 +20,15 @@ var verificationISTAT = regexp.MustCompile(`^[0-9]{6}$`)
 // evidence. There is no approval step and no majority-vote resolution. Primary
 // projection and its immutable receipt are committed in one transaction.
 func (s *Store) VerifyMultiSource(ctx context.Context, docs RegionalDocuments, request VerificationRequest, at time.Time) (VerificationReceipt, error) {
-	out := VerificationReceipt{RequestID: request.RequestID, CandidateKey: request.CandidateKey, Kind: request.Kind, MunicipalityISTAT: request.MunicipalityISTAT, LogicVersion: VerificationLogic, VerifiedAt: at.UTC(), ProjectionState: "diagnostic"}
+	out := VerificationReceipt{Notice: request.notice, RequestID: request.RequestID, CandidateKey: request.CandidateKey, Kind: request.Kind, MunicipalityISTAT: request.MunicipalityISTAT, LogicVersion: VerificationLogic, VerifiedAt: at.UTC(), ProjectionState: "diagnostic"}
 	if s == nil || s.pool == nil || docs == nil || at.IsZero() || strings.TrimSpace(request.RequestID) == "" || len(request.RequestID) > 200 || strings.TrimSpace(request.CandidateKey) == "" || len(request.CandidateKey) > 200 ||
 		!verificationISTAT.MatchString(request.MunicipalityISTAT) || !slices.Contains([]string{"local_measure", "operational_phase", "regional_record"}, request.Kind) || len(request.Checks) != 2 {
 		return out, ErrInvalid
 	}
 	hash := verificationHash(struct {
 		Logic   string
-		Request VerificationRequest
-	}{VerificationLogic, request})
+		Request any
+	}{VerificationLogic, request.identity()})
 	if old, err := s.existingVerification(ctx, s.pool, request.RequestID, hash); err != pgx.ErrNoRows {
 		return old, err
 	}
@@ -38,12 +38,21 @@ func (s *Store) VerifyMultiSource(ctx context.Context, docs RegionalDocuments, r
 	}
 	defer unlock()
 	automaticLocal := request.ComparisonOnly && request.Kind == "local_measure"
-	candidate, err := s.loadVerificationEvidence(ctx, docs, request.Candidate, request.MunicipalityISTAT, at, automaticLocal)
+	normalize := normalizedField
+	if automaticLocal {
+		normalize = measureValue
+	} else if request.notice != nil {
+		normalize = warningValue
+	}
+	candidate, err := s.loadVerificationEvidence(ctx, docs, request.Candidate, request.MunicipalityISTAT, at, normalize)
 	if err != nil {
 		return out, err
 	}
 	if request.Kind != "regional_record" && candidate.Role == "regional" {
 		return out, ErrVerificationEvidence
+	}
+	if request.notice != nil && (!request.ComparisonOnly || request.Kind != "regional_record" || candidate.Role != "municipal") {
+		return out, ErrInvalid
 	}
 	out.Candidate = candidate
 	checks := map[string]ChannelVerification{}
@@ -59,7 +68,7 @@ func (s *Store) VerifyMultiSource(ctx context.Context, docs RegionalDocuments, r
 		if input.State == "not_applicable" && (input.Role == primaryRole(request.Kind) || input.Role == "platform") {
 			return out, ErrInvalid
 		}
-		if input.State != "available" && (input.VersionID != 0 || len(input.Fields) != 0) || input.State != "not_applicable" && input.SourceID == "" {
+		if input.State != "available" && (input.VersionID != 0 || len(input.Fields) != 0) || input.State != "not_applicable" && input.SourceID == "" && !(request.notice != nil && input.State == "unavailable") {
 			return out, ErrInvalid
 		}
 		check := ChannelVerification{ChannelEvidence: ChannelEvidence{Role: input.Role, Fields: map[string]VerifiedField{}}, CheckedAt: input.CheckedAt.UTC(), Reason: input.Reason}
@@ -80,7 +89,7 @@ func (s *Store) VerifyMultiSource(ctx context.Context, docs RegionalDocuments, r
 		case "not_applicable":
 			check.Outcome = "not_applicable"
 		case "available":
-			check.ChannelEvidence, err = s.loadVerificationEvidence(ctx, docs, input.VerificationEvidence, request.MunicipalityISTAT, at, automaticLocal)
+			check.ChannelEvidence, err = s.loadVerificationEvidence(ctx, docs, input.VerificationEvidence, request.MunicipalityISTAT, at, normalize)
 			if err != nil {
 				if !errors.Is(err, documents.ErrStorage) && !errors.Is(err, pgx.ErrNoRows) {
 					return out, err
@@ -207,6 +216,11 @@ func (s *Store) VerifyMultiSource(ctx context.Context, docs RegionalDocuments, r
 		out.Checks = append(out.Checks, check)
 	}
 	primary = checks[primaryRole(request.Kind)]
+	if out.Notice != nil && primary.Outcome == "unavailable" {
+		diagnostic := *out.Notice
+		diagnostic.Result = primary.Reason
+		out.Notice = &diagnostic
+	}
 	out.Outcome = primary.Outcome
 	out.Admitted = candidate.Complete && checks[candidate.Role].Outcome != "unavailable" && admitsFields(request.Kind, primary, candidate)
 	// A primary-only publication needs no platform republication. Its own

@@ -371,6 +371,46 @@ I rischi
 conservano i valori espliciti della piattaforma; emissione, zona e validità CFR
 mancanti impediscono un confronto dichiarato equivalente anche se i colori coincidono.
 
+### Confronto tra avviso comunale e criticità CFR
+
+Il worker esamina anche gli articoli dei siti comunali abilitati con
+selettori HTML già verificati. La verifica parte dal Comune anche senza
+una copia sulla piattaforma. Richiede la versione corrente completa, una
+classificazione positiva e un’estrazione riuscita. Sono esclusi gli elenchi,
+le interpretazioni archiviate e le valutazioni sperimentali.
+
+Cercare le ricevute private con fonte candidata comunale, tipo
+`regional_record` e chiave che inizia con `municipal-warning-`. Per
+ciascun rischio e intervallo riconosciuti, usare un lettore aggiornato
+insieme al worker. Le versioni precedenti del comando possono omettere il
+campo `notice_comparison` anche se presente in archivio. Leggere i passaggi in
+`candidate.fields` e nel controllo `regional`, poi `notice_comparison.result`.
+
+| Risultato | Interpretazione |
+| --- | --- |
+| `notice_fields_agree` | Rischio, colore e orari coincidono con una riga CFR. |
+| `notice_end_only_agrees` | Coincidono rischio, colore e termine. L’avviso non documenta l’inizio. |
+| `notice_risk_differs` | Stessi orari dichiarati, rischio diverso. Verificare le diciture integrali. |
+| `notice_hours_differ` | Stesso rischio, intervallo diverso. |
+| `notice_level_differs` | Stesso rischio e orari confrontati, livello diverso. |
+| `cfr_edition_or_row_ambiguous` | Più emissioni o righe compatibili. Il colore non risolve il pareggio. |
+| `no_matching_cfr_interval` | Nessuna riga esplicita compatibile tra le versioni esaminate. |
+| `notice_date_or_clock_unresolved`, `zone_mapping_unresolved` | Data, orari o zona insufficienti per la ricerca. |
+
+Quando il Comune omette l’anno, la data di pubblicazione può circoscrivere
+la ricerca al giorno indicato o ai due successivi, verificando anche il
+giorno della settimana. `year_from_publication` segnala questo uso.
+`lookup_zone` deriva dalla mappatura selezionata per l’intero comune.
+Controllare `mapping_id` e `mapping_applicability`. La data di ricerca e la
+zona restano distinte dalle prove letterali del Comune. `summary_differs`
+segnala che il sommario contiene una combinazione assente nella descrizione
+di dettaglio, usata per il confronto.
+
+L’esito complessivo può rimanere `non_comparable` anche quando i campi
+coincidono. L’avviso può omettere l’emissione o la zona dichiarata. Il
+controllo non modifica la proiezione CFR. Avvisi narrativi, orari relativi
+e formulazioni non riconosciute possono restare senza confronto automatico.
+
 Le ricevute automatiche usano `comparison_only`: conservano fatti selezionati,
 fonti/versioni, motivi, tempi e risultati senza modificare le proiezioni primarie.
 Stati consecutivi identici non duplicano ricevute; cambiamenti, indisponibilità e

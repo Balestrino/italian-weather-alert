@@ -218,6 +218,13 @@ Task 26.2 SHALL remain open until a bounded development run exercises the acquis
 - **THEN** the worker SHALL select a document only if exactly one article satisfies every signal with a match. Disjoint or tied matches SHALL remain ambiguous regardless of order or recency. No match SHALL remain missing
 - **AND** a unique counterpart SHALL identify material to compare without automatically confirming a measure or changing regional verification
 
+#### Scenario: A municipal article republishes several regional warnings
+- **WHEN** a current complete article on a reviewed municipal HTML source has a positive classification, successful extraction and supported explicit weather announcement clauses
+- **THEN** the worker SHALL independently compare each recognized risk, color and period with historical criticality rows for the mapped zone. A platform copy SHALL NOT be required. Repeated clauses SHALL be deduplicated and inconsistent summary claims flagged separately from the detailed text
+- **AND** a missing year MAY constrain discovery using the publication date and matching weekday within two days. The inferred year and selected whole-municipality mapping SHALL remain diagnostic, with provenance and applicability. An end-only extension SHALL NOT supply a start
+- **AND** the worker SHALL check original CFR table rows and retain both literal selectors for matched comparisons. Different compatible issuances or competing rows SHALL remain ambiguous. Neither recency nor color agreement SHALL break a tie
+- **AND** the comparison SHALL report agreement on stated fields, differences in risk, level or hours, and unresolved evidence separately from formal corroboration. Missing identity SHALL prevent admission. Repeated runs SHALL preserve history and public projections
+
 #### Scenario: An article matches but local measures need independent verification
 - **WHEN** a comparison-only request finds a unique municipal article
 - **THEN** the receipt SHALL distinguish incomplete candidate evidence, absent validated extraction, extraction without a candidate measure, absent or ambiguous municipal measure and missing or differing act identity

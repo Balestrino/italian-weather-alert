@@ -1031,3 +1031,15 @@ prevents confirmation. See CLN-053 and private record `semantic-20261220`.
 on the selected version. The historic exclusion remains readable. No local
 measure was inferred. The risk wording for 12 November remains unresolved.
 See CLN-054, TOS-026 and private record `classification-20261220`.
+
+## 42. Compare municipal republications with historical CFR rows — 20 December 2026
+
+- [x] 42.1 Separate explicitly reported risks, colors, clocks and end-only extensions. Test mismatching summaries, multi-day passages, ambiguous clocks and unsupported input.
+- [x] 42.2 Search the mapped zone and relevant historical editions, recheck explicit HTML rows, and store diagnostic comparisons independently of platform availability. Preserve manual verification and admission rules.
+- [x] 42.3 Check retries, history and evidence dependencies on isolated PostgreSQL. Replay retained Calcinaia notices, deploy the development worker and compare the receipts across two cycles. Verify the updated administrative reader against a persisted discrepancy.
+
+**42 verified — 20 December 2026.** The worker agreed with the replay and
+preserved prior receipts. The 12 November risk discrepancy remains visible.
+The temporal applicability of the selected mapping, omitted issuance details
+and ambiguous editions limit formal corroboration. See CLN-055, TOS-027
+and private record `regional-notices-20261220`.
