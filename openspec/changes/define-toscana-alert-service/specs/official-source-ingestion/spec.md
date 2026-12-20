@@ -192,6 +192,16 @@ Task 26.2 SHALL remain open until a bounded development run exercises the acquis
 - **AND** a unique shared resource, exact title or full-body match identifies evidence to inspect without proving act edition, regional issuance or validity; missing, ambiguous, delayed or unavailable evidence remains diagnostic
 - **AND** unchanged consecutive evidence reuses its receipt, while changes and returns after failures preserve append-only knowledge history; periodic comparison-only requests do not create or revise domain measures
 
+#### Scenario: A municipal listing or related link repeats a platform title
+- **WHEN** a platform notice matches text on an archive page, in a related link and in an article heading
+- **THEN** automatic municipal discovery SHALL exclude section pages, pagination and paths outside configured document prefixes. An HTML title match SHALL require the complete single H1 of the original article. A link, mention or attachment quotation alone SHALL NOT count as that title
+- **AND** discovery MAY normalize typographical quotes, ellipses and a spaced en dash. It SHALL preserve literal evidence offsets, wording, numbers, dates and the separate checks of identity and validity
+
+#### Scenario: Multiple municipal articles share a title or attachment
+- **WHEN** a complete notice body, title or resource URL matches one or more retained articles
+- **THEN** the worker SHALL select a document only if exactly one article satisfies every signal with a match. Disjoint or tied matches SHALL remain ambiguous regardless of order or recency. No match SHALL remain missing
+- **AND** a unique counterpart SHALL identify material to compare without automatically confirming a measure or changing regional verification
+
 #### Scenario: A reviewed platform notice links an external municipal PDF
 - **WHEN** its source revision declares the exact HTTPS origin, canonical directory, referral and collection/retention policy for that linked PDF
 - **THEN** preview and ordinary collection retain the validated PDF with encoded filenames allowed inside the boundary; path escapes, unreviewed origins and redirects outside the boundary remain forbidden and platform copies stay link-only

@@ -998,3 +998,14 @@ supporting register present. The Go suite and targeted PostgreSQL tests with
 the race detector passed after the correction. The development worker selected
 the municipal website and preserved prior receipts. Multiple matching documents
 remain a separate limitation. See CLN-051 and private record `primary-20261220`.
+
+## 39. Match Calcinaia notices to articles — 20 December 2026
+
+- [x] 39.1 Reproduce ambiguity with a listing, a related reference and an article. Share the collector's document path rule with automatic municipal verification.
+- [x] 39.2 Compare the complete article heading, full notice text and shared resources. Preserve original evidence, conflicting matches, diagnostic-only handling and independent regional checks.
+- [x] 39.3 Verify adverse cases, history and retries with synthetic tests, isolated PostgreSQL and a read-only replay. Check the development worker against the replay and document unresolved cases.
+
+**39 verified — 20 December 2026.** The worker and replay agreed on article
+selection and unresolved cases. Earlier receipts were preserved. Article
+selection alone does not establish a comparable act or period. See CLN-052
+and private record `matching-20261220`.

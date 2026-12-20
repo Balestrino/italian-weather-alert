@@ -48,6 +48,12 @@ citati. CLN-051 corregge la selezione descritta in CLN-050. Distinguere
 `primary_source_ambiguous` (più fonti primarie) da `counterpart_ambiguous`
 (più documenti candidati della stessa fonte).
 
+CLN-052 limita gli abbinamenti agli articoli nel perimetro configurato.
+Confrontare il titolo completo con l’unico H1, il contenuto integrale
+dell’avviso e le risorse comuni. Gli elenchi e i rimandi ad altre notizie
+possono ripetere lo stesso titolo. Se più articoli restano compatibili,
+conservare l’ambiguità anche quando uno è più recente.
+
 CLN-048 completa il seguito dei sei casi prioritari con PDF. Una verifica
 completa successiva alla preview può ora fornire il PDF obbligatorio omesso,
 se originale, emittente, revisione e data d'elenco coincidono nei perimetri
@@ -261,6 +267,26 @@ attesi revisionati e i casi non eseguiti completati. Un recupero dell'acquisizio
 o un test sintetico positivo non chiude da solo quel report. Vedere CLN-005.
 
 ## Registro delle scoperte
+
+### CLN-052 — Abbinamento degli avvisi agli articoli comunali
+
+Il 2026-12-20 in development, sul sito comunale rev. 2 e su Cittadino
+Informato rev. 1, il riesame di CLN-051 ha confermato che gli elenchi
+ripetono i titoli degli articoli e che due notizie possono condividere
+un PDF. Trattini, virgolette e apostrofi tipografici possono differire.
+
+Correzione applicata e verificata con prove sintetiche, PostgreSQL isolato,
+confronto sugli originali conservati e ricevute automatiche. Il verificatore
+usa il percorso di dettaglio configurato e cerca un unico documento che
+soddisfi tutti i riscontri trovati. I testi di prova restano letterali.
+Vedere [task 39](../../../../openspec/changes/define-toscana-alert-service/tasks.md),
+[procedura](../../../operations/cittadino-informato.md#raccolta-e-confronti-continuativi--task-313)
+e registro privato `matching-20261220`.
+
+L’aggiornamento meteo del 25–26 novembre resta senza riscontro univoco.
+La notizia simile esaminata riporta le stesse due scadenze, ma il titolo
+e il testo differiscono. Verificare che si tratti della stessa edizione. Per i
+documenti individuati resta separata la verifica di atto, edizione e validità.
 
 ### CLN-051 — Sito comunale come fonte primaria dei confronti automatici
 

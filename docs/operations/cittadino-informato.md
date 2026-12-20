@@ -324,8 +324,22 @@ anche quando hanno lo stesso prodotto e territorio. Se il sito manca, è
 sospeso o è in ritardo, il confronto resta indisponibile. Il percorso degli
 atti citati continua a consultare l’albo. Vedere [CLN-051](../territori/09-toscana/comuni/050004-calcinaia.md#cln-051--sito-comunale-come-fonte-primaria-dei-confronti-automatici).
 
-Il controllo individua controparti tramite risorsa condivisa, titolo esatto o corpo
-completo. Consulta versioni, estrazioni ordinarie e OCR completo; l'identità dell'atto
+Il controllo scarta le pagine di elenco e applica i prefissi dei documenti
+configurati per la raccolta. Confronta il titolo completo dell’avviso con
+l’unico H1 dell’articolo, cerca il corpo integrale nel testo originale e
+verifica gli URL delle risorse disponibili su entrambi i canali. Restano le
+soglie di oltre 20 byte per il titolo e oltre 80 per il corpo. Solo per la
+ricerca rende equivalenti virgolette e apostrofi tipografici, puntini di
+sospensione e trattino medio tra spazi con le rispettive forme ASCII.
+
+Ogni criterio con almeno un riscontro restringe la scelta. Se due articoli
+condividono un allegato, il titolo può individuare uno solo dei due. Se
+titolo e allegato indicano articoli diversi, il risultato resta ambiguo.
+La stessa regola vale per titoli ripetuti e testi integrali. Una corrispondenza
+indica quale documento verificare. Le citazioni conservano testo e posizioni
+originali. Vedere [CLN-052](../territori/09-toscana/comuni/050004-calcinaia.md#cln-052--abbinamento-degli-avvisi-agli-articoli-comunali).
+
+Il verificatore consulta versioni, estrazioni ordinarie e OCR completo. L'identità dell'atto
 richiede una clausola esplicita numero/data nella stessa evidenza della misura.
 Non usa date di elenco, pubblicazione o visualizzazione come edizioni. I rischi
 conservano i valori espliciti della piattaforma; emissione, zona e validità CFR

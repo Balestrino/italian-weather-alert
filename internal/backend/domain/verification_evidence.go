@@ -220,11 +220,20 @@ func verificationText(media string, body []byte, pointer string) (string, error)
 }
 
 func verificationHTMLText(body string) (string, error) {
+	text, _, err := verificationHTML(body)
+	return text, err
+}
+
+// Keep the evidence text and offsets unchanged. Only a single visible h1
+// provides a title for discovering a municipal counterpart.
+func verificationHTML(body string) (string, string, error) {
 	root, err := html.Parse(strings.NewReader(body))
 	if err != nil {
-		return "", ErrVerificationEvidence
+		return "", "", ErrVerificationEvidence
 	}
 	var text []string
+	var heading string
+	var headings int
 	var visit func(*html.Node)
 	visit = func(n *html.Node) {
 		if n.Type == html.ElementNode && slices.Contains([]string{"script", "style", "template", "noscript"}, n.Data) {
@@ -233,12 +242,20 @@ func verificationHTMLText(body string) (string, error) {
 		if n.Type == html.TextNode {
 			text = append(text, n.Data)
 		}
+		start := len(text)
 		for child := n.FirstChild; child != nil; child = child.NextSibling {
 			visit(child)
 		}
+		if n.Type == html.ElementNode && n.Data == "h1" {
+			headings++
+			heading = cleanLiteral(strings.Join(text[start:], " "))
+		}
 	}
 	visit(root)
-	return cleanLiteral(strings.Join(text, " ")), nil
+	if headings != 1 {
+		heading = ""
+	}
+	return cleanLiteral(strings.Join(text, " ")), heading, nil
 }
 
 func verificationWordBounds(text string, start, end int) bool {

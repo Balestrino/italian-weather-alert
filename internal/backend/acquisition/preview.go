@@ -753,19 +753,6 @@ func boundedURL(baseRaw, linkRaw string) (string, bool) {
 	return resolved.String(), true
 }
 
-func isDocument(cfg registry.Configuration, raw string) bool {
-	u, err := url.Parse(raw)
-	if err != nil || u.RawQuery != "" {
-		return false
-	}
-	for _, prefix := range cfg.Discovery.DocumentPathPrefixes {
-		if strings.HasPrefix(u.EscapedPath(), prefix) && len(u.EscapedPath()) > len(prefix) {
-			return true
-		}
-	}
-	return false
-}
-
 func paginationURL(sectionRaw, candidateRaw, parameter string) (string, bool) {
 	section, a := url.Parse(sectionRaw)
 	candidate, b := url.Parse(candidateRaw)

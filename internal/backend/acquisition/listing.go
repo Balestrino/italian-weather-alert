@@ -17,7 +17,7 @@ type DiscoveredDocument struct {
 func discoverDocuments(baseRaw string, body []byte, cfg registry.Configuration, links []Link) []DiscoveredDocument {
 	known := map[string]*time.Time{}
 	for _, link := range links {
-		if canonical, ok := boundedURL(baseRaw, link.URL); ok && isDocument(cfg, canonical) {
+		if canonical, ok := boundedURL(baseRaw, link.URL); ok && cfg.Discovery.MatchesDocumentURL(canonical) {
 			known[canonical] = nil
 		}
 	}
@@ -29,7 +29,7 @@ func discoverDocuments(baseRaw string, body []byte, cfg registry.Configuration, 
 			}
 			href := descendantAttribute(node, "a", "href", func(value string) bool {
 				canonical, ok := boundedURL(baseRaw, value)
-				return ok && isDocument(cfg, canonical)
+				return ok && cfg.Discovery.MatchesDocumentURL(canonical)
 			})
 			if href == "" {
 				return

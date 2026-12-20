@@ -263,3 +263,49 @@ func TestAutomaticRegionalDisplayDatesStayNonComparable(t *testing.T) {
 		t.Fatal("disabled municipality executed", n, err)
 	}
 }
+
+func TestAutomaticMunicipalArticleMatching(t *testing.T) {
+	f := automaticFixture(t)
+	w := VerificationWorker{Store: f.store, Documents: f.docs}
+	retain := func(id, source, url, body string) int64 {
+		t.Helper()
+		revision, media := 1, "text/html; charset=utf-8"
+		if source == "platform" {
+			revision, media = 2, "application/json; charset=utf-8"
+		}
+		v, err := f.docs.Retain(f.ctx, documents.Acquisition{
+			ID: id, SourceID: source, Configuration: revision, URL: url, Metadata: json.RawMessage(`{"kind":"notice"}`),
+			Resources: []documents.Resource{{URL: url, Role: "original", Required: true, SourceID: source, Configuration: revision, MediaType: media, Bytes: []byte(body)}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v.ID
+	}
+	const platform = "https://cittadinoinformato.it/calcinaia/wp-json/cittadino/v2/aggiornamenti/12?comune=calcinaia"
+	const site = "https://municipal.example/notices"
+	retain("platform-notice", "platform", platform, `{"titolo":"Allerta meteo – Giovedì 8 e Venerdì 9","contenuto":"Avviso sintetico"}`)
+	retain("listing", "municipal", site, "<h1>Allerta meteo – Giovedì 8 e Venerdì 9</h1>")
+	retain("related", "municipal", site+"/other", "<h1>Altra notizia</h1><aside>Allerta meteo – Giovedì 8 e Venerdì 9</aside>")
+	const article = "<h1>Allerta meteo - <span>Giovedì 8 e Venerdì 9</span></h1>"
+	match := retain("article", "municipal", site+"/alert", article)
+	check := func(wantNew int, wantVersion int64, wantOutcome string) {
+		t.Helper()
+		if n, err := w.RunOnce(f.ctx, time.Now()); err != nil || n != wantNew {
+			t.Fatalf("new receipts=%d want %d, err=%v", n, wantNew, err)
+		}
+		var version int64
+		var outcome string
+		var admitted bool
+		err := f.pool.QueryRow(f.ctx, `SELECT COALESCE((c->>'version_id')::bigint,0),body->>'outcome',(body->>'admitted')::boolean
+ FROM domain_verification_receipts CROSS JOIN LATERAL jsonb_array_elements(body->'checks') c
+ WHERE c->>'role'='municipal' ORDER BY id DESC LIMIT 1`).Scan(&version, &outcome, &admitted)
+		if err != nil || version != wantVersion || outcome != wantOutcome || admitted {
+			t.Fatalf("version=%d outcome=%q admitted=%t err=%v", version, outcome, admitted, err)
+		}
+	}
+	check(1, match, "non_comparable")
+	check(0, match, "non_comparable")
+	retain("duplicate", "municipal", site+"/duplicate", article)
+	check(1, 0, "unavailable")
+}

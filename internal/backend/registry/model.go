@@ -85,6 +85,21 @@ type Discovery struct {
 	UnresolvedMeasureDays int `json:"unresolved_measure_days,omitempty"`
 }
 
+// MatchesDocumentURL checks the document path and query on a URL already
+// scoped to this source. Listing pagination is not a document.
+func (d Discovery) MatchesDocumentURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.RawQuery != "" {
+		return false
+	}
+	for _, prefix := range d.DocumentPathPrefixes {
+		if strings.HasPrefix(u.EscapedPath(), prefix) && len(u.EscapedPath()) > len(prefix) {
+			return true
+		}
+	}
+	return false
+}
+
 // DefaultUnresolvedMeasureDays applies when a configuration leaves the
 // open-ended measure limit unset, so stored configurations need no rewrite.
 const DefaultUnresolvedMeasureDays = 90

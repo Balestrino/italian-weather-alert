@@ -76,6 +76,7 @@ type verificationDocument struct {
 	Source     verificationSourceState
 	Texts      []verificationLiteral
 	Extraction int64
+	notice     noticeText
 }
 type verificationLiteral struct {
 	Text      string
@@ -216,12 +217,17 @@ func (w *VerificationWorker) documents(ctx context.Context, source verificationS
 		return nil, err
 	}
 	var out []verificationDocument
+	var scanned int
 	for rows.Next() {
+		scanned++
 		var d verificationDocument
 		var id int64
 		if err := rows.Scan(&d.URL, &id, &d.Extraction); err != nil {
 			rows.Close()
 			return nil, err
+		}
+		if source.Product == "municipal" && source.isPrimaryChannel() && !municipalArticle(source.Configuration, d.URL) {
+			continue
 		}
 		d.Source = source
 		d.Version.ID = id
@@ -232,7 +238,8 @@ func (w *VerificationWorker) documents(ctx context.Context, source verificationS
 	if err != nil {
 		return nil, err
 	}
-	if len(out) > 10000 {
+	// The SQL limit applies before filtering out listing pages.
+	if scanned > 10000 {
 		return nil, fmt.Errorf("automatic verification document limit reached")
 	}
 	for i := range out {
@@ -241,7 +248,7 @@ func (w *VerificationWorker) documents(ctx context.Context, source verificationS
 			return nil, err
 		}
 		out[i].Version = v
-		texts, err := w.literals(ctx, v, at)
+		texts, err := w.literals(ctx, &out[i], at)
 		if err != nil {
 			return nil, err
 		}
@@ -250,7 +257,8 @@ func (w *VerificationWorker) documents(ctx context.Context, source verificationS
 	return out, nil
 }
 
-func (w *VerificationWorker) literals(ctx context.Context, v documents.Version, at time.Time) ([]verificationLiteral, error) {
+func (w *VerificationWorker) literals(ctx context.Context, d *verificationDocument, at time.Time) ([]verificationLiteral, error) {
+	v := d.Version
 	var out []verificationLiteral
 	for _, resource := range v.Resources {
 		if resource.Missing != "" || !resource.InferenceEligible() {
@@ -297,6 +305,15 @@ func (w *VerificationWorker) literals(ctx context.Context, v documents.Version, 
 		if err != nil {
 			return nil, err
 		}
+		original := resource.Role == "original" && resource.URL == d.URL && d.Source.Product == "municipal"
+		if original && media == "text/html" {
+			text, heading, err := verificationHTML(string(body))
+			if err == nil {
+				d.notice = noticeText{title: noticeTypography.Replace(heading), body: noticeTypography.Replace(text)}
+				out = append(out, verificationLiteral{text, selection})
+			}
+			continue
+		}
 		if media == "application/json" {
 			var node any
 			if json.Unmarshal(body, &node) != nil {
@@ -322,6 +339,14 @@ func (w *VerificationWorker) literals(ctx context.Context, v documents.Version, 
 					if text, err := verificationText(resource.MediaType, body, pointer); err == nil && text != "" {
 						s := selection
 						s.JSONPointer = pointer
+						if original {
+							switch pointer {
+							case "/titolo":
+								d.notice.title = noticeTypography.Replace(text)
+							case "/contenuto":
+								d.notice.body = noticeTypography.Replace(text)
+							}
+						}
 						out = append(out, verificationLiteral{text, s})
 					}
 				}
@@ -333,32 +358,12 @@ func (w *VerificationWorker) literals(ctx context.Context, v documents.Version, 
 		if err != nil {
 			continue
 		}
+		if original && media == "text/plain" {
+			d.notice.body = noticeTypography.Replace(text)
+		}
 		out = append(out, verificationLiteral{text, selection})
 	}
 	return out, nil
-}
-
-// A shared exact resource or an exact complete notice body identifies a
-// counterpart to consult. It does not establish act edition or field agreement.
-func counterpart(candidate, primary verificationDocument) bool {
-	for _, a := range candidate.Version.Resources {
-		for _, b := range primary.Version.Resources {
-			if a.URL == b.URL && a.Missing == "" && b.Missing == "" {
-				return true
-			}
-		}
-	}
-	for _, a := range candidate.Texts {
-		if a.Selection.JSONPointer != "/contenuto" && a.Selection.JSONPointer != "/titolo" {
-			continue
-		}
-		for _, b := range primary.Texts {
-			if (a.Selection.JSONPointer == "/contenuto" && len(a.Text) > 80 || a.Selection.JSONPointer == "/titolo" && len(a.Text) > 20) && strings.Contains(b.Text, a.Text) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 func (w *VerificationWorker) requests(ctx context.Context, candidate verificationDocument, municipal, regional []verificationDocument, sources []verificationSourceState, at time.Time) ([]VerificationRequest, error) {
@@ -475,14 +480,17 @@ func (w *VerificationWorker) check(role string, candidate verificationDocument, 
 	check.State = "missing"
 	check.Reason = "no_retained_counterpart"
 	check.CheckedAt = at
-	var matches []verificationDocument
-	for _, primary := range documents {
-		if primary.Source.ID == check.SourceID && (regional || counterpart(candidate, primary)) {
+	var matches []*verificationDocument
+	for i := range documents {
+		primary := &documents[i]
+		if primary.Source.ID == check.SourceID {
 			matches = append(matches, primary)
 		}
 	}
-	if regional && len(matches) > 0 {
-		slices.SortFunc(matches, func(a, b verificationDocument) int {
+	if !regional {
+		matches = municipalCounterparts(candidate, matches)
+	} else if len(matches) > 0 {
+		slices.SortFunc(matches, func(a, b *verificationDocument) int {
 			return b.Version.FirstAcquiredAt.Compare(a.Version.FirstAcquiredAt)
 		})
 		matches = matches[:1]
@@ -500,7 +508,7 @@ func (w *VerificationWorker) check(role string, candidate verificationDocument, 
 	check.VersionID = matches[0].Version.ID
 	check.Fields = map[string]EvidenceSelection{}
 	if regional {
-		check.Fields = regionalEditionSelectors(matches[0])
+		check.Fields = regionalEditionSelectors(*matches[0])
 	}
 	return check
 }
