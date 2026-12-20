@@ -4,6 +4,7 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-12-20 [Security] Update Go to 1.27.5, x/net, x/crypto and the MCP SDK, build on Alpine 3.24 and pin PostgreSQL 16.16, RustFS 1.1.0 and Crawl4AI 0.9.6 after isolated upgrade tests.
 - 2026-11-28 [Changed] Make the status page reuse backend reads: availability and the first coverage page are read at most once per `IWA_FRONTEND_CACHE_SECONDS` (default 15), later pages only for cursors the frontend issued and within `IWA_FRONTEND_PAGE_READS_PER_MINUTE` (default 40); the page shows the time of the read it displays.
 - 2026-11-28 [Changed] Upgrade RustFS to 1.0.7 after an upgrade rehearsal from 1.0.0 kept every stored object identical; the upgrade is one-way, so its rollback is restoring the object volume. Crawl4AI stays at 0.9.3 until a host has room to rehearse 0.9.6; opt-in tests cover both rehearsals.
 - 2026-11-28 [Added] Add weekly grouped Dependabot proposals for Go modules, workflow actions and images, `scripts/adopt-update.py` to adopt one as a commit with its changelog entry, and a CI job that builds the application image.

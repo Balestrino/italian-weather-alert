@@ -146,7 +146,7 @@ services:
     healthcheck:
       disable: true
   postgres:
-    image: postgres:16-alpine@sha256:3c5c8892d184f738f4fe282d14ddaa613a38f00f4189d2d94725ebe6f2909ddb
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
     restart: unless-stopped
     environment:
       POSTGRES_USER: iwa
@@ -161,7 +161,7 @@ services:
       timeout: 5s
       retries: 5
   rustfs:
-    image: rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    image: rustfs/rustfs:1.1.0@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
     restart: unless-stopped
     environment:
       RUSTFS_ACCESS_KEY_FILE: /run/secrets/rustfs_access_key
@@ -177,7 +177,7 @@ services:
       retries: 5
       start_period: 30s
   crawl4ai:
-    image: unclecode/crawl4ai:0.9.3@sha256:84751dab794259db05d5bd4e5c766a8041a65f0554326e4516e620abdf2fa18b
+    image: unclecode/crawl4ai:0.9.6@sha256:4603d7c4d69769673dfa1214fa9abbcac2a874d4d9af07d784782af528b65c68
     restart: unless-stopped
     command:
       - bash
