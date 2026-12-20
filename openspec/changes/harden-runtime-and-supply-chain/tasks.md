@@ -74,6 +74,15 @@ readiness, credentials, network isolation, restart and RustFS recovery.
 The Go race suite, vet, builds, public query integration tests, 54 Python
 tests, template checks and strict validation passed.
 
-No running installation was upgraded. Live checks still include password
-distribution, retained data and copy permissions, actual NetBird identities,
-denied LAN access, proxy behavior and socket startup after a host reboot.
+The disposable checks above did not change running installations.
+
+## 9. Development listener rollout
+
+- [x] 9.1 Verify a local PostgreSQL restore and rehearse the reader grants. Apply only the listener credentials and grants in development, recreate only public and admin, and check the API, MCP, authentication, service isolation and filtered relay.
+- [ ] 9.2 Verify requests from both approved readers and rejection from excluded clients after the switch. Confirm the socket and filter recover after a planned host reboot.
+
+The 20 December 2026 development check covered local responses and the
+server-side route. No peer requests were observed during the verification
+window. The database restore does not establish off-host recovery or object
+store backup coverage. Storage migrations, worker upgrades, staging and
+production remain separate.

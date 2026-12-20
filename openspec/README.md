@@ -45,7 +45,7 @@ The original checklists are a **30 September 2026 snapshot** of work tracked in 
 | [Unsuccessful job archival](changes/archive/2026-10-21-archive-unsuccessful-jobs/proposal.md) | 5 | 0 |
 | [Inference efficiency](changes/reduce-regolo-token-waste/proposal.md) | 32 | 3 |
 | [Public service hardening](changes/archive/2026-11-28-harden-public-surfaces/proposal.md) | 20 | 0 |
-| [Runtime and supply-chain hardening](changes/harden-runtime-and-supply-chain/proposal.md) | 27 | 7 |
+| [Runtime and supply-chain hardening](changes/harden-runtime-and-supply-chain/proposal.md) | 28 | 8 |
 | [Storage growth and evidence retention](changes/bound-evidence-storage/proposal.md) | 15 | 5 |
 | [Private access migration to NetBird](changes/migrate-private-access-to-netbird/proposal.md) | 16 | 3 |
 
@@ -99,8 +99,10 @@ Environment hardening has 18 verified repository tasks and four checked operator
 The [listener security revision](changes/harden-runtime-and-supply-chain/tasks.md#8-public-credentials-and-private-access)
 supersedes the October development wildcard mapping. It adds a dedicated
 PostgreSQL reader, optional read-only object keys, administrative login
-and a filtered development relay. Disposable checks are separate from adoption
-on a live host. See [migration instructions](../docs/operations/environments.md#upgrade-listener-credentials).
+and a filtered development relay. The
+[development rollout](changes/harden-runtime-and-supply-chain/tasks.md#9-development-listener-rollout)
+passed server-side checks. Remote reader and reboot verification remain open.
+See [migration instructions](../docs/operations/environments.md#upgrade-listener-credentials).
 
 The October 2 operations overview extension has synthetic PostgreSQL and browser verification for complete job states, archived scopes, exclusive document categories and historical attempt bars. The development admin rollout is recorded separately from source acceptance; provider state and last job reasons remain distinct. See [backoffice semantics and verification](../docs/backoffice/README.md).
 
