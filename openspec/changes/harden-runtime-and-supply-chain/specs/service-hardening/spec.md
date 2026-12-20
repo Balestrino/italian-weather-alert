@@ -63,7 +63,11 @@ The repository SHALL receive grouped, scheduled update proposals for Go modules,
 - **THEN** CI reports the build failure on the proposal
 
 ### Requirement: Rehearsed upgrades of third-party services
-A new version of the object store or the crawler SHALL be rehearsed on disposable resources before any installation adopts it. The object store rehearsal SHALL start from data written by the version in use and confirm that retained originals remain readable and unchanged after the upgrade. The crawler rehearsal SHALL confirm that a real crawl through the application's client returns a recognized page. Operator documentation SHALL state the rollback for each service, including when returning to the previous image is not sufficient. A rehearsal that cannot be run SHALL leave the upgrade unadopted.
+A new version of PostgreSQL, the object store or the crawler SHALL be rehearsed on disposable resources before any installation adopts it. The object store rehearsal SHALL start from data written by the version in use and confirm that retained originals remain readable and unchanged after the upgrade. The crawler rehearsal SHALL confirm that a real crawl through the application's client returns a recognized page. Operator documentation SHALL state the rollback for each service, including when returning to the previous image is not sufficient. A rehearsal that cannot be run SHALL leave the upgrade unadopted.
+
+#### Scenario: PostgreSQL patch upgrade preserves stored data
+- **WHEN** a candidate patch release starts on a disposable volume initialized by the previous release of the same major version
+- **THEN** a previously committed row remains readable and a new row can be inserted and read
 
 #### Scenario: Object store upgrade preserves originals
 - **WHEN** the new object store version starts on data written by the version in use

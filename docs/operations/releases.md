@@ -153,11 +153,13 @@ python3 scripts/smoke-compose.py staging
 
 Recreate an activated worker separately with its own profile. Then confirm that the administrative interface answers on its published port and configured private origin, that the optional frontend still reaches the public listener, and that an ordinary collection succeeds. Rollback is the previous repository revision and the same recreate. Never use `down -v`.
 
-The first digest of each image is the version that was already in use, so adopting the pins changes no software version. PostgreSQL is the exception only when the local `postgres:16-alpine` tag is older or newer than the pinned build: the recreate then moves it to the pinned patch release.
-
 ## Third-party service upgrades
 
-A new RustFS or Crawl4AI version is rehearsed on disposable resources before any installation adopts it. Both rehearsals are opt-in integration tests that need the images present locally.
+The December 2026 pins select PostgreSQL 16.16, RustFS 1.1.0 and Crawl4AI 0.9.6. The application uses Go 1.27.5 and Alpine 3.24 with PostgreSQL 16 client tools. Use the exact digests in Compose and the Dockerfile. Check the installed versions and available space before a rollout.
+
+For a PostgreSQL patch update, initialize a disposable volume with the previous image, commit a fixture row, stop the server cleanly and start the candidate on the same volume. Verify the row and a new write. This passed from 16.15 to 16.16. Review the [16.16 migration notes](https://www.postgresql.org/docs/release/16.16/) for extension compatibility and affected indexes. Keep a recoverable, consistent pre-upgrade backup of both data services for rollback.
+
+The RustFS rehearsal passed from both 1.0.0 and 1.0.7 to 1.1.0. The Crawl4AI contract passed on 0.9.6. Repeat both opt-in tests on disposable resources with the selected images present locally before adopting further upgrades.
 
 RustFS migrates its data when a newer release starts, so treat an upgrade as one-way: **the rollback is restoring the object volume from the backup taken before the rollout, not returning to the previous image.** Restore PostgreSQL and RustFS together from the same point.
 

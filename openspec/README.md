@@ -45,7 +45,7 @@ The original checklists are a **30 September 2026 snapshot** of work tracked in 
 | [Unsuccessful job archival](changes/archive/2026-10-21-archive-unsuccessful-jobs/proposal.md) | 5 | 0 |
 | [Inference efficiency](changes/reduce-regolo-token-waste/proposal.md) | 32 | 3 |
 | [Public service hardening](changes/archive/2026-11-28-harden-public-surfaces/proposal.md) | 20 | 0 |
-| [Runtime and supply-chain hardening](changes/harden-runtime-and-supply-chain/proposal.md) | 17 | 10 |
+| [Runtime and supply-chain hardening](changes/harden-runtime-and-supply-chain/proposal.md) | 20 | 9 |
 | [Storage growth and evidence retention](changes/bound-evidence-storage/proposal.md) | 15 | 5 |
 
 [Storage verification](changes/bound-evidence-storage/validation.md) covers

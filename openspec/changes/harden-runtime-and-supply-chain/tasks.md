@@ -29,9 +29,12 @@ Sections 1–6 are repository work verified on disposable resources; they do not
 - [x] 4.1 Add the opt-in RustFS upgrade test of design decision 5 and run it from 1.0.0 to 1.0.7 with both images present; verify identical content for objects written before the upgrade, a new write and read after it, and that the test is skipped when the images are not named.
 - [x] 4.2 Move the RustFS pin and the two integration helpers to 1.0.7; verify the storage and backup integration suites pass and the deployment check accepts the references.
 - [x] 4.3 Add the opt-in crawler contract test of design decision 5 and run it against the version in use under the kept restrictions; verify the client receives success, status, content and internal links from the fixture page.
-- [ ] 4.4 With at least 8 GB of free disk, run the crawler contract test against 0.9.6 and move the pin; verify the test passes on 0.9.6. Without the space, leave the pin unchanged and record the prerequisite.
+- [x] 4.4 With at least 8 GB of free disk, run the crawler contract test against 0.9.6 and move the pin; verify the test passes on 0.9.6. Without the space, leave the pin unchanged and record the prerequisite.
   - 28 November 2026: not run. The development host had about 6 GB free after cleanup, against roughly 6 GB for the new image beside the one in use. The pin stays at 0.9.3; the contract test passes on 0.9.3 under the applied restrictions. Prerequisite: a larger disk or another Docker host.
+  - 20 December 2026: 0.9.6 passed the restricted container contract with a synthetic page, including its content, status and links. The Compose pin now selects 0.9.6.
 - [x] 4.5 Document each service's upgrade rehearsal and rollback, including the volume restore for RustFS, in the release guide; verify local links resolve.
+- [x] 4.6 Rehearse PostgreSQL 16.15 to 16.16 on an isolated volume and RustFS 1.0.0 and 1.0.7 to 1.1.0 on disposable volumes. Verify existing reads and new writes before changing the pins.
+- [x] 4.7 Update the Go toolchain, modules and Alpine base. Verify module integrity, run the reachable vulnerability check, build the image and confirm it ships PostgreSQL 16 client tools.
 
 ## 5. Status page reads
 
