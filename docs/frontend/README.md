@@ -92,7 +92,9 @@ After selecting an image that includes `/iwa-frontend`, deliberately start it:
 docker compose --env-file .local/frontend.env -f deploy/compose.frontend.yaml --profile public-frontend up -d --pull never frontend
 ```
 
-This example publishes the frontend on loopback only. Public routing, TLS and
+This example publishes the frontend on loopback only. To view it from another
+workstation, use the [status forward or private HTTPS route](../operations/private-access.md).
+Keep the frontend separate from administration. Public routing, TLS and
 production activation remain explicit deployment work. See
 [release operations](../operations/releases.md). To deploy on a separate host,
 use the command with the backend's public HTTPS origin and an appropriate local

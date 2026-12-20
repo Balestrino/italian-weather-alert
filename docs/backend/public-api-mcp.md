@@ -45,20 +45,17 @@ open `http://<host-address>:8080/docs` and use the same origin for JSON API and
 MCP. Substitute `IWA_PUBLIC_PORT` if configured. Staging/production public ports
 and every administrative host port remain on loopback.
 
-For a browser on another machine, the VM's loopback address is not the browser's
-localhost. An operator-selected Tailscale Serve HTTPS port can proxy the public
-listener privately, preserving existing admin/frontend routes. For example:
+For remote development use the [NetBird access guide](../operations/private-access.md).
+The example SSH forward serves Scalar at `http://127.0.0.1:18080/docs`. For
+private HTTPS, give the public listener a separate hostname and forward its
+whole origin. Verify that `/docs`, `/openapi.json` and `/mcp` use that origin.
+Keep administrative paths unavailable there. To roll back, remove only the
+dedicated API route and verify administration and status still work.
 
-```sh
-sudo tailscale serve --bg --https=8444 http://127.0.0.1:8080
-```
-
-Open `https://<vm-tailnet-name>:8444/docs`; Scalar loads the same-origin contract
-and targets that public API origin. Preserve the prior Serve configuration and
-verify browser rendering and `/openapi.json`. To remove only this proxy, run
-`sudo tailscale serve --https=8444 off`. The 2 October 2026 development browser
-check rendered all six documented endpoints; existing Serve routes were preserved.
-Environment addresses and rollback captures remain private.
+The 2 October 2026 development browser check rendered all six documented
+endpoints through the private proxy in use at the time and preserved the
+existing routes. Recheck each new route separately. Keep environment
+addresses and rollback captures private.
 
 Integration follows the [Scalar HTML/JS documentation](https://scalar.com/products/api-references/integrations/html-js).
 

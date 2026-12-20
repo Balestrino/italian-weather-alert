@@ -7,15 +7,40 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import urllib.error
 import urllib.request
 
-from environment_config import (APPLICATIONS, CORE, ROOT, PROJECTS, DIGEST,
-                                Environment, EnvironmentError, docker_json,
+from environment_config import (ADMIN_ORIGIN, APPLICATIONS, CORE, ROOT, PROJECTS, DIGEST,
+                                Environment, EnvironmentError, admin_origin, docker_json,
                                 inspect_boundaries, listener_origin)
 from image_pins import PinError, validate_pins
+
+
+def validate_admin_origin(environment: Environment, config: dict) -> None:
+    # Ask Compose to parse the selected env file independently of YAML wiring.
+    # Never print this output, which can include unrelated private settings.
+    entries = environment.capture('--profile', '*', 'config', '--environment')
+    intended = admin_origin(entries.decode(errors='replace').splitlines()) or ''
+    for role, service in config['services'].items():
+        values = service.get('environment') or {}
+        if role == 'admin':
+            if values.get(ADMIN_ORIGIN) != intended:
+                raise EnvironmentError(f'{ADMIN_ORIGIN} missing or different from selected settings (value withheld).')
+        elif ADMIN_ORIGIN in values:
+            raise EnvironmentError(f'Only admin may receive {ADMIN_ORIGIN} (value withheld).')
+    if not intended:
+        return
+    # Match the Go startup contract before a running admin is replaced.
+    host, separator, port = intended.removeprefix('https://').partition(':')
+    labels = host.split('.')
+    if (not intended.startswith('https://') or len(host) > 253 or len(labels) < 2
+            or re.fullmatch(r'[0-9]+|0x[0-9a-f]*', labels[-1])
+            or not all(re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', label) for label in labels)
+            or (separator and (not re.fullmatch(r'[1-9][0-9]{0,4}', port) or int(port) > 65535 or port == '443'))):
+        raise EnvironmentError(f'{ADMIN_ORIGIN} must be one canonical HTTPS origin (value withheld).')
 
 
 def validate_config(environment: Environment, config: dict) -> None:
@@ -26,6 +51,8 @@ def validate_config(environment: Environment, config: dict) -> None:
             raise EnvironmentError(f'{name} runtime environment must match the selected Compose environment.')
     for name in ('public', 'admin'):
         listener_origin(config, name)
+    validate_admin_origin(environment, config)
+    validate_topology(config)
     for name, service in config['services'].items():
         if service.get('restart') != 'unless-stopped':
             raise EnvironmentError(f'{name} lacks the expected restart policy.')
@@ -102,7 +129,6 @@ def templates() -> None:
         environment = Environment(name, example=True)
         config = environment.config(all_services=True)
         validate_config(environment, config)
-        validate_topology(config)
         validate_background_selection(environment, config)
         configs[name] = config
     production = Environment('production', example=True)

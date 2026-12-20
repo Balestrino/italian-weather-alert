@@ -98,7 +98,7 @@ curl --fail http://127.0.0.1:38080/health/ready
 curl --fail http://127.0.0.1:38081/health/ready
 ```
 
-The private admin listener must remain reachable only through the reviewed SSH/tailnet path. Check external HTTPS API/MCP separately, including trusted client-address forwarding, absence of admin/configuration routes, truthful coverage/source ages and known document/evidence references. Production retains its own state; no data copy or source activation occurs as part of image promotion.
+Keep remote administration restricted to the [reviewed SSH and private HTTPS paths over NetBird](private-access.md). Check external HTTPS API/MCP separately, including trusted client-address forwarding, absence of admin/configuration routes, truthful coverage/source ages and known document/evidence references. Production retains its own state; no data copy or source activation occurs as part of image promotion.
 
 Only after provider/source settings are reviewed and collection is deliberately authorized, enable the optional worker. Use [region → municipality → source activation](environments.md#territorial-and-source-activation) through CLI or admin first, with the production environment selected explicitly. Keep the current collector until the handover is scheduled; at that handover stop its development/staging worker and verify it is stopped before starting production. The continuous collector then runs only in production; this policy does not deduplicate intentionally parallel checks.
 
@@ -197,7 +197,7 @@ The command squashes the proposal into one commit with a dated changelog entry a
 
 ## PBS backup and recovery target
 
-Protect the entire shared VM on a physically separate Proxmox Backup Server. Confirm that every VM disk holding all three projects' PostgreSQL/RustFS data, the Compose checkout, `.local` settings and secrets, and required host configuration is included. External reverse-proxy or tailnet configuration outside the VM needs its own recovery record. A host failure now stops development, staging and production together. Keep the application `backup` worker disabled while whole-VM PBS protection is the selected strategy.
+Protect the entire shared VM on a physically separate Proxmox Backup Server. Confirm that every VM disk holding all three projects' PostgreSQL/RustFS data, the Compose checkout, `.local` settings and secrets, and required host configuration is included. Keep an independent recovery record for external proxy routes, DNS, certificate renewal and NetBird group policies. Recheck [operator access and isolation](private-access.md#acceptance-and-recovery) before reopening private routes. A host failure now stops development, staging and production together. Keep the application `backup` worker disabled while whole-VM PBS protection is the selected strategy.
 
 The agreed targets are **no more than six hours of lost data** and **one hour from outage detection to verified public API/MCP recovery**. Begin with a PBS backup every three hours, plus a pre-release backup. Alert on a failed job and when the newest successful, recoverable backup approaches four hours old; treat six hours as a breached objective. Measure real backup duration and adjust cadence if it erodes that margin. An initial retention proposal is the latest 16 snapshots, 14 daily, 8 weekly and 6 monthly snapshots; confirm actual PBS capacity and source retention obligations before adopting it. Schedule verification of new backups and periodic reverification of older ones, with failure notifications to the operational mailbox.
 

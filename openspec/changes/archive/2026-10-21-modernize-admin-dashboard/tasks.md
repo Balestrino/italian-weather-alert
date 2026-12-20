@@ -4,7 +4,7 @@ These checkboxes reflect the private project task list on 30 September 2026. A c
 
 ## 1. Shared shell and Jobs pilot
 
-- [x] 1.1 Introduce bundled shared templates, dark compact CSS tokens, responsive navigation and private asset routes; apply the shell to the landing page and Jobs pilot, narrowly extend CSP, and verify asset MIME types, local/tailnet access, foreign-origin rejection and public-route absence with server tests plus a desktop/mobile browser check.
+- [x] 1.1 Introduce bundled shared templates, dark compact CSS tokens, responsive navigation and private asset routes; apply the shell to the landing page and Jobs pilot, narrowly extend CSP, and verify asset MIME types, local and private network access, foreign-origin rejection and public-route absence with server tests plus a desktop/mobile browser check.
 - [x] 1.2 Replace the Jobs generic table/action list with labeled primary columns, text status badges and expandable evidence/actions; add allowlisted server-side job-state filtering with preserved source/job context and pagination, and verify escaped long values, empty/error states, filter round trips and database filtering through focused server and PostgreSQL tests.
 - [x] 1.3 Add the native guided job-relaunch form and readable HTML outcome/error views while retaining JSON and payload-form compatibility; verify operator/attempt validation, stale-attempt rejection, duplicate-field rejection, single-job scope and successful no-JavaScript submission.
 

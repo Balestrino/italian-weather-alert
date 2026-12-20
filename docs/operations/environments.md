@@ -14,6 +14,10 @@ For an existing development stack, apply the API binding without rebuilding its 
 
 For a targeted development public-listener repair, set `IWA_PUBLIC_IMAGE` in `.local/development.env`; it defaults to `IWA_APP_IMAGE` and leaves other services on their existing image selection. Staging and production ignore this override and retain the shared release image.
 
+Use the [NetBird access guide](private-access.md) to migrate the private
+admin origin, verify a separate SSH recovery path and test each browser route.
+Keep administration on loopback in every project.
+
 For a targeted administration repair, `IWA_ADMIN_IMAGE` selects only the
 development admin image, defaulting to `IWA_APP_IMAGE`. Staging and production
 ignore this override and retain their shared release image. This permits a

@@ -17,8 +17,8 @@ import (
 )
 
 func TestDashboardAssets(t *testing.T) {
-	for _, base := range []string{"http://127.0.0.1", "https://iwa.tail123.ts.net"} {
-		h := HandlerWithAdministration(nil, AdminRuntime{TailscaleOrigin: "https://iwa.tail123.ts.net", Operations: &operationFixture{}})
+	for _, base := range []string{"http://127.0.0.1", "https://admin.example.test"} {
+		h := HandlerWithAdministration(nil, AdminRuntime{PrivateOrigin: "https://admin.example.test", Operations: &operationFixture{}})
 		for path, mime := range map[string]string{"/admin/assets/admin.css": "text/css", "/admin/assets/admin.js": "text/javascript", "/admin/": "text/html", "/admin/operations/jobs": "text/html"} {
 			r := httptest.NewRequest("GET", base+path, nil)
 			w := httptest.NewRecorder()

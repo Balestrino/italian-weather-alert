@@ -22,8 +22,8 @@ func (f alertsFixture) Alerts(context.Context, time.Time) (operations.Alerts, er
 }
 func TestAdminAlerts(t *testing.T) {
 	for _, fail := range []bool{false, true} {
-		h := HandlerWithAdministration(nil, AdminRuntime{Alerts: alertsFixture{fail: fail}, TailscaleOrigin: "https://iwa.tail123.ts.net"})
-		for _, base := range []string{"http://127.0.0.1", "https://iwa.tail123.ts.net"} {
+		h := HandlerWithAdministration(nil, AdminRuntime{Alerts: alertsFixture{fail: fail}, PrivateOrigin: "https://admin.example.test"})
+		for _, base := range []string{"http://127.0.0.1", "https://admin.example.test"} {
 			r := httptest.NewRequest("GET", base+"/admin/alerts", nil)
 			w := httptest.NewRecorder()
 			h.ServeHTTP(w, r)

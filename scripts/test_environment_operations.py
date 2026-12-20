@@ -15,9 +15,10 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from environment_config import (APPLICATIONS, CORE, Environment, EnvironmentError,
+from environment_config import (ADMIN_ORIGIN, APPLICATIONS, CORE, Environment, EnvironmentError,
                                 inspect_boundaries, listener_origin, verify_staging_release)
-from deployment_checks import check_isolation, check_runtime, templates, validate_background_selection, validate_config, validate_topology
+from deployment_checks import (check_isolation, check_runtime, templates, validate_admin_origin,
+                               validate_background_selection, validate_config, validate_topology)
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('smoke_compose', ROOT / 'scripts/smoke-compose.py')
@@ -201,6 +202,57 @@ elif 'ps' in args:
             if name != 'development':
                 self.assertNotIn('build', config['services']['admin'])
 
+    @unittest.skipUnless(shutil.which('docker'), 'Docker Compose is needed for template parsing')
+    def test_private_origin_matches_only_admin_across_environments(self):
+        private = 'https://admin.example.test:8443'
+        for name, public, admin in [('development', '8080', '8081'), ('staging', '28080', '28081'),
+                                    ('production', '38080', '38081')]:
+            with self.subTest(environment=name):
+                environment = Environment(name, root=self.root)
+                template = environment.env_file.read_text()
+                self.assertIn('IWA_ADMIN_PRIVATE_ORIGIN=', template.splitlines())
+                original = environment.config(all_services=True)
+                self.assertEqual(original['services']['admin']['environment'][ADMIN_ORIGIN], '')
+                for role, port in [('public', public), ('admin', admin)]:
+                    self.assertEqual(listener_origin(original, role), f'http://127.0.0.1:{port}')
+                environment.env_file.write_text(template.replace(ADMIN_ORIGIN + '=', ADMIN_ORIGIN + '=' + private))
+                config = environment.config(all_services=True)
+                validate_config(environment, config)
+                original['services']['admin']['environment'][ADMIN_ORIGIN] = private
+                self.assertEqual(original, config)
+                for role in config['services']:
+                    if role != 'admin':
+                        self.assertNotIn(ADMIN_ORIGIN, config['services'][role].get('environment', {}))
+                for role, value in [('admin', ''), ('admin', None), ('worker', private)]:
+                    broken = copy.deepcopy(config)
+                    settings = broken['services'][role]['environment']
+                    if value is None:
+                        del settings[ADMIN_ORIGIN]
+                    else:
+                        settings[ADMIN_ORIGIN] = value
+                    with self.assertRaisesRegex(EnvironmentError, ADMIN_ORIGIN) as failure:
+                        validate_config(environment, broken)
+                    self.assertNotIn(private, str(failure.exception))
+
+    def test_origin_preflight_rejects_ignored_settings_and_noncanonical_values(self):
+        environment = Environment('development', root=self.root)
+        config = {'services': {'admin': {'environment': {ADMIN_ORIGIN: ''}}}}
+        with patch.object(environment, 'capture', return_value=b''):
+            validate_admin_origin(environment, config)
+        with patch.object(environment, 'capture', return_value=b'IWA_ADMIN_UNUSED_ORIGIN=https://private.example.test'):
+            with self.assertRaisesRegex(EnvironmentError, ADMIN_ORIGIN) as failure:
+                validate_admin_origin(environment, config)
+            self.assertNotIn('private.example.test', str(failure.exception))
+        for value in ('http://admin.example.test', 'https://*.example.test', 'https://admin.example.test/',
+                      'https://Admin.example.test', 'https://user@admin.example.test', 'https://127.0.0.1',
+                      'https://admin.example.test:443', 'https://admin.example.test:65536',
+                      'https://admin.example.test:0080', 'https://admin.example.test#'):
+            config['services']['admin']['environment'][ADMIN_ORIGIN] = value
+            with self.subTest(value=value), patch.object(environment, 'capture', return_value=f'{ADMIN_ORIGIN}={value}'.encode()):
+                with self.assertRaisesRegex(EnvironmentError, ADMIN_ORIGIN) as failure:
+                    validate_admin_origin(environment, config)
+                self.assertNotIn(value, str(failure.exception))
+
     def test_publication_checks_staging_before_push(self):
         subprocess.run(['git', 'init', '-q'], cwd=self.root, check=True)
         (self.root / '.gitignore').write_text('.local/\n')
@@ -216,6 +268,8 @@ elif 'ps' in args:
                 self.config['services'][role]['ports'] = [{'host_ip': '127.0.0.1', 'published': port}]
                 ports = {'8080/tcp': [{'HostIp': '127.0.0.1', 'HostPort': port}]}
             containers.append({'Config': {'Labels': {'com.docker.compose.project': 'iwa-staging', 'com.docker.compose.service': role}}, 'Image': 'sha256:tested', 'State': {'Running': True}, 'HostConfig': {'PortBindings': ports}, 'NetworkSettings': {'Ports': ports}, 'Mounts': []})
+        self.config['services']['admin']['environment'] = {ADMIN_ORIGIN: ''}
+        containers[1]['Config']['Env'] = [ADMIN_ORIGIN + '=']
         candidate = {'Id': 'sha256:tested', 'Config': {'Labels': {'org.opencontainers.image.revision': revision}}}
         for mismatch in (True, False):
             self.trace.unlink(missing_ok=True)
@@ -242,10 +296,29 @@ class RuntimeTests(unittest.TestCase):
                 bindings = {'8080/tcp': [{'HostIp': '127.0.0.1', 'HostPort': port}]}
             self.containers.append({'Config': {'Labels': {'com.docker.compose.project': 'iwa-staging', 'com.docker.compose.service': role}}, 'State': {'Running': True}, 'Image': 'sha256:candidate', 'HostConfig': {'PortBindings': bindings, 'RestartPolicy': {'Name': 'unless-stopped'}}, 'NetworkSettings': {'Ports': bindings}, 'Mounts': []})
 
+        self.config['services']['admin']['environment'] = {ADMIN_ORIGIN: ''}
+        self.containers[1]['Config']['Env'] = [ADMIN_ORIGIN + '=']
+
+    def test_runtime_checks_admin_origin_and_actual_loopback_binding(self):
+        private = 'https://admin.example.test'
+        self.config['services']['admin']['environment'][ADMIN_ORIGIN] = private
+        self.containers[1]['Config']['Env'] = [ADMIN_ORIGIN + '=' + private]
+        self.assertEqual(inspect_boundaries(self.environment, self.config, self.containers), set(CORE))
+        for index, values in [(1, []), (1, [ADMIN_ORIGIN + '=https://wrong.example.test']),
+                              (1, [ADMIN_ORIGIN + '=' + private] * 2), (0, [ADMIN_ORIGIN + '=' + private])]:
+            containers = copy.deepcopy(self.containers)
+            containers[index]['Config']['Env'] = values
+            with self.assertRaisesRegex(EnvironmentError, ADMIN_ORIGIN) as failure:
+                inspect_boundaries(self.environment, self.config, containers)
+            self.assertNotIn('.example.test', str(failure.exception))
+        self.containers[1]['NetworkSettings']['Ports']['8080/tcp'][0]['HostIp'] = '0.0.0.0'
+        with self.assertRaisesRegex(EnvironmentError, 'actual listener binding for admin'):
+            inspect_boundaries(self.environment, self.config, self.containers)
+
     def test_development_public_binding_and_runtime_match(self):
         self.environment.name, self.environment.project = 'development', 'iwa'
         for role in CORE:
-            self.config['services'][role]['environment'] = {'IWA_ENVIRONMENT': 'development'}
+            self.config['services'][role].setdefault('environment', {})['IWA_ENVIRONMENT'] = 'development'
         for container in self.containers:
             container['Config']['Labels']['com.docker.compose.project'] = 'iwa'
         self.config['services']['public']['ports'][0]['host_ip'] = '0.0.0.0'

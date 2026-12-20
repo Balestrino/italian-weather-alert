@@ -103,8 +103,8 @@ The original checkboxes reflect the private project task list on 30 September 20
 ## 10. MVP release readiness
 
 - [x] 10.1 Review separate acceptance reports for vigilance, criticality/alert, monitoring and Calcinaia across API/MCP, seven risks, scanned attachments, history and operational failure states; verify each accepted scope can be enabled independently, partial coverage is never described as complete and full MVP readiness requires all four scopes.
-- [ ] 10.2 Verify production on the shared VM behind the existing HTTPS reverse proxy, sole trusted `X-Forwarded-For` hop, private administration through SSH tunnel or configured tailnet-only Tailscale Serve, external model endpoints, existing SMTP path, independent environment resources, concurrent-load capacity thresholds, PBS backup/isolated restore after host failure and rollback procedures; deliver a readiness record before any separately authorized deployment.
-- [x] 10.3 Support the operator-requested direct private Tailscale Serve dashboard: validate one explicit HTTPS tailnet origin, preserve local access and cross-site/Host protections, keep loopback backend/public isolation, test and verify the running Serve endpoint, and document access/rollback. This does not complete overall deployment readiness in 10.2.
+- [ ] 10.2 Verify production on the shared VM behind the existing HTTPS reverse proxy, sole trusted `X-Forwarded-For` hop, private administration through SSH and any configured private HTTPS route over NetBird, external model endpoints, existing SMTP path, independent environment resources, concurrent-load capacity thresholds, PBS backup/isolated restore after host failure and rollback procedures; deliver a readiness record before any separately authorized deployment.
+- [x] 10.3 Support the original private dashboard proxy. Validate one explicit HTTPS origin, preserve local access and cross-site/Host protections, keep loopback backend/public isolation, verify the original endpoint and document access and rollback. This does not complete overall deployment readiness in 10.2.
 
 ## 11. Subsequent planned local rollout
 
@@ -345,7 +345,7 @@ runtime setting, job relaunch or recovery claim is introduced.
 
 ## 23. Private browser access to API documentation — 2 October 2026
 
-- [x] 23.1 Open Scalar in the integrated browser through a dedicated private Tailscale Serve proxy to the development public listener; preserve existing Serve routes, verify all six endpoint references and the same-origin OpenAPI contract, and document targeted proxy removal with private rollback settings retained.
+- [x] 23.1 Open Scalar in the integrated browser through a dedicated private proxy to the development public listener. Preserve existing proxy routes, verify all six endpoint references and the same-origin OpenAPI contract, and document targeted proxy removal with private rollback settings retained.
 
 ## 24. Source acceptance prerequisite audit — 2 October 2026
 

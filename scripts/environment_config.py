@@ -13,6 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 PROJECTS = {"development": "iwa", "staging": "iwa-staging", "production": "iwa-production"}
 APPLICATIONS = ("public", "admin", "worker", "backup")
+ADMIN_ORIGIN = "IWA_ADMIN_PRIVATE_ORIGIN"
 CORE = ("public", "admin", "postgres", "rustfs", "crawl4ai")
 DIGEST = re.compile(r"ghcr\.io/[a-z0-9][a-z0-9._/-]*@sha256:[0-9a-fA-F]{64}\Z")
 FORBIDDEN = ("--project-name", "--project-directory", "--env-file", "--file")
@@ -119,6 +120,19 @@ def listener_origin(config: dict, name: str) -> str:
     return f"http://127.0.0.1:{ports[0]['published']}"
 
 
+def admin_origin(entries: list[str]) -> str | None:
+    """Distinguish an absent key from an explicit local-only setting."""
+    origin = None
+    for entry in entries:
+        key, separator, value = entry.partition("=")
+        if not (key.startswith("IWA_ADMIN_") and key.endswith("_ORIGIN")):
+            continue
+        if key != ADMIN_ORIGIN or not separator or origin is not None:
+            raise EnvironmentError(f"Unknown or duplicate admin origin setting. Use only {ADMIN_ORIGIN} (value withheld).")
+        origin = value
+    return origin
+
+
 def inspect_boundaries(environment: Environment, config: dict, containers: list[dict],
                        require_running: bool = True) -> set[str]:
     running = set()
@@ -132,6 +146,13 @@ def inspect_boundaries(environment: Environment, config: dict, containers: list[
         if not container["State"]["Running"]:
             continue
         running.add(name)
+        actual_origin = admin_origin(container["Config"].get("Env") or [])
+        if name == "admin":
+            expected_origin = config["services"]["admin"].get("environment", {}).get(ADMIN_ORIGIN)
+            if actual_origin is None or actual_origin != expected_origin:
+                raise EnvironmentError(f"Running admin {ADMIN_ORIGIN} is missing or differs from Compose (value withheld).")
+        elif actual_origin is not None:
+            raise EnvironmentError(f"Only admin may receive {ADMIN_ORIGIN} (value withheld).")
         bindings = container["HostConfig"].get("PortBindings") or {}
         ports = container["NetworkSettings"].get("Ports") or {}
         published = [entry for entries in ports.values() if entries for entry in entries]

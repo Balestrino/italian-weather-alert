@@ -76,7 +76,7 @@ type AdminRuntime struct {
 	Territories     AdminTerritories
 	TerritoryConfig AdminTerritoryConfiguration
 	Alerts          AdminAlerts
-	TailscaleOrigin string
+	PrivateOrigin   string
 	Provider        AdminProvider
 	Backups         AdminBackups
 	Notifications   AdminNotifications

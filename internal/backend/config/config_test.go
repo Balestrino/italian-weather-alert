@@ -24,6 +24,7 @@ func setup(t *testing.T) {
 	t.Setenv("IWA_ENVIRONMENT", "")
 	t.Setenv("IWA_LISTEN", "")
 	t.Setenv("IWA_CONTAINER_ADMIN", "")
+	t.Setenv("IWA_ADMIN_PRIVATE_ORIGIN", "")
 	t.Setenv("IWA_RUSTFS_URL", "")
 	t.Setenv("IWA_CRAWL_URL", "")
 	t.Setenv("IWA_PUBLIC_RATE_ALLOWANCE", "")
@@ -194,20 +195,45 @@ func TestStorageSecretsAreSeparate(t *testing.T) {
 	}
 }
 
-func TestAdminTailscaleOrigin(t *testing.T) {
+func TestAdminPrivateOrigin(t *testing.T) {
 	setup(t)
 	t.Setenv("IWA_ROLE", "admin")
-	for _, origin := range []string{"", "https://iwa.tail123.ts.net"} {
-		t.Setenv("IWA_ADMIN_TAILSCALE_ORIGIN", origin)
+	const key = "IWA_ADMIN_PRIVATE_ORIGIN"
+	const base = "https://admin.example.test"
+	maxName := strings.Repeat(strings.Repeat("a", 63)+".", 3) + strings.Repeat("b", 61)
+	for _, origin := range []string{
+		"", base, base + ":1", base + ":8443", base + ":65535",
+		"https://ops-2.internal", "https://" + maxName,
+	} {
+		t.Setenv(key, origin)
 		c, err := Load()
-		if err != nil || c.AdminTailscaleOrigin != origin {
-			t.Fatalf("valid origin rejected: %v", err)
+		if err != nil || c.AdminPrivateOrigin != origin {
+			t.Fatalf("valid origin %q rejected: %v", origin, err)
 		}
 	}
-	for _, origin := range []string{"http://iwa.tail123.ts.net", "https://*.tail123.ts.net", "https://iwa.tail123.ts.net/", "https://user@iwa.tail123.ts.net", "https://iwa.tail123.ts.net?", "https://iwa.tail123.ts.net#", "https://iwa.tail123.ts.net.evil.example", "https://iwa.tail123.ts.net:443", "https://localhost", "https://iwa.tail123.ts.net\n"} {
-		t.Setenv("IWA_ADMIN_TAILSCALE_ORIGIN", origin)
+	for _, origin := range []string{
+		"http://admin.example.test", "HTTPS://admin.example.test", "https://*.example.test",
+		"https://user:secret@admin.example.test", "https://localhost", "https://127.0.0.1",
+		"https://[::1]:8443", "https://127.1", "https://0x7f.0x1", "https://Admin.example.test",
+		"https://.test", "https://admin..test", "https://-admin.test", "https://admin-.test",
+		"https://a_b.test", "https://à.test", "https://" + strings.Repeat("a", 64) + ".test",
+		"https://" + maxName + "b", " " + base, base + "\n", base + ".", base + "/",
+		base + "/admin", base + "?", base + "?q=1", base + "#", base + "#fragment",
+		base + "," + base, base + " " + base, base + ":", base + ":0", base + ":443",
+		base + ":08443", base + ":+1", base + ":65536", base + ":abc", base + ":443:8080",
+	} {
+		t.Setenv(key, origin)
 		if _, err := Load(); err == nil {
 			t.Errorf("invalid origin accepted: %q", origin)
+		} else if !strings.Contains(err.Error(), key) || strings.Contains(err.Error(), origin) {
+			t.Errorf("expected a redacted error naming the setting, got %v", err)
+		}
+	}
+	for _, role := range []string{"public", "worker"} {
+		t.Setenv("IWA_ROLE", role)
+		t.Setenv(key, "invalid")
+		if c, err := Load(); err != nil || c.AdminPrivateOrigin != "" {
+			t.Errorf("%s read the admin setting: %v", role, err)
 		}
 	}
 }

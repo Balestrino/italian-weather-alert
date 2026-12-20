@@ -30,8 +30,11 @@ services they verify. Public HTTP/MCP handlers receive read-only interfaces.
 
 The backoffice owns private route registration, operator forms, HTML/JSON
 presentation and local assets. Its handlers call backend interfaces; it does not
-duplicate lifecycle rules or publication decisions. Existing `/admin/...` URLs,
-JSON clients, Host/Origin checks and loopback/tailnet restrictions remain intact.
+duplicate lifecycle rules or publication decisions. Existing `/admin/...` URLs and
+JSON clients remain compatible. The dashboard accepts local requests and one
+optional exact HTTPS origin. It checks Host and Origin independently of
+forwarded headers. The [private access guide](../operations/private-access.md)
+describes the separate network controls.
 
 The public frontend owns status presentation. It calls only the configured public
 backend's `/health/ready` and `/v1/sources/coverage` HTTP endpoints. It has no

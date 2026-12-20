@@ -24,6 +24,12 @@ necessaria sia effettivamente nel backup e che l'accesso di recupero non dipenda
 dalla VM guasta. I materiali privati devono essere recuperabili da un secondo
 host prima di dichiarare operativa la protezione.
 
+Conservare separatamente i criteri di accesso NetBird, i gruppi autorizzati,
+le regole DNS, i percorsi del proxy e la procedura di rinnovo dei certificati.
+Durante la prova isolata impedire che il clone si connetta con l’identità
+di rete della VM attiva. Al rientro in servizio verificare prima il tunnel
+SSH e poi i [controlli di accesso e isolamento](private-access.md#acceptance-and-recovery).
+
 La retention è una proposta da dimensionare e registrare prima dell'adozione;
 le regole possono selezionare gli stessi snapshot. Pianificare prune, garbage
 collection e verifica secondo la [documentazione PBS](https://pbs.proxmox.com/docs/maintenance.html),

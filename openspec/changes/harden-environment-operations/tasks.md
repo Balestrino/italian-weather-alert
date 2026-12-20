@@ -71,7 +71,7 @@ The 2 October follow-up passed 20 environment regression tests, resolved Compose
 template checks and focused Go configuration tests. Only development public was
 recreated with its unchanged image; every other container identity was preserved.
 The actual host binding is `0.0.0.0:8080`. Readiness, docs, OpenAPI and municipality
-situation requests passed through loopback, LAN and tailnet IPv4 addresses; the Go
+situation requests passed through loopback, LAN and private overlay IPv4 addresses; the Go
 MCP SDK confirmed matching API data and saved-view versions on all three origins.
 The existing HTTPS proxy and nondisruptive development smoke passed. Configuration,
 container snapshots, responses and rollback evidence remain private. These requests

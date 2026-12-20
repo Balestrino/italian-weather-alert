@@ -46,10 +46,11 @@ checks do not establish source acceptance or public availability.
 
 Use the [developer setup](../development/setup.md) for initialization and the
 [environment guide](../operations/environments.md) for selected environment
-ports. Remote administration uses the existing SSH tunnel or explicitly
-configured tailnet-only origin. Assets and administrative operations remain
-private; the public frontend cannot reuse retained administrative views, which
-can include data that is not publicly enabled.
+ports. For remote access, follow the [NetBird guide](../operations/private-access.md).
+Use an SSH tunnel or an approved private HTTPS route matching
+`IWA_ADMIN_PRIVATE_ORIGIN`. A blank setting keeps local and SSH access only.
+Assets and administrative operations remain private. Retained administrative
+views may include unpublished data and must stay out of the public frontend.
 
 Routine actions retain observed revision/attempt checks, explicit operator
 attribution and separate collection, acceptance and publication controls.

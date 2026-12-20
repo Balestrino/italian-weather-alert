@@ -64,7 +64,7 @@ services:
       # Bound to the ingress network only: no other container can reach the listener.
       IWA_LISTEN: admin-ingress:8081
       IWA_CONTAINER_ADMIN: "true"
-      IWA_ADMIN_TAILSCALE_ORIGIN: ${IWA_ADMIN_TAILSCALE_ORIGIN:-}
+      IWA_ADMIN_PRIVATE_ORIGIN: ${IWA_ADMIN_PRIVATE_ORIGIN:-}
     # project-regional-version reads retained PDFs with Poppler, which needs a font cache.
     tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=64m"]
     networks:

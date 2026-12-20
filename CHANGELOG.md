@@ -4,6 +4,8 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-12-20 [Changed] Support an exact private HTTPS admin origin, detect configuration drift and document NetBird access, SSH recovery and isolated rollout checks.
+- 2026-12-20 [Planned] Plan private browser access over NetBird with an exact HTTPS origin, SSH recovery, legacy configuration cleanup and separate development rollout checks.
 - 2026-12-20 [Changed] Record security and frontend checks and document how to retire an obsolete crawler image across environments while preserving volumes and rollback references.
 - 2026-12-20 [Security] Update Go to 1.27.5, x/net, x/crypto and the MCP SDK, build on Alpine 3.24 and pin PostgreSQL 16.16, RustFS 1.1.0 and Crawl4AI 0.9.6 after isolated upgrade tests.
 - 2026-12-20 [Changed] Document storage checks, reader compatibility, recovery and rollback, and run storage maintenance tests in CI.
@@ -148,7 +150,7 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 - 2026-10-02 [Changed] Audit source acceptance prerequisites, persist incomplete campaign assessments, verify lifecycle/query gates and record remaining reviewed-evidence and municipal-regression requirements.
 - 2026-10-02 [Changed] Document municipality situation diagnostics, separating public source acceptance, internal facts, acquisition freshness and unverified regional map levels.
-- 2026-10-02 [Changed] Open development Scalar API documentation through a dedicated private Tailscale proxy; verify browser rendering and preserve existing routes with targeted rollback documented.
+- 2026-10-02 [Changed] Open development Scalar API documentation through a dedicated private HTTPS proxy; verify browser rendering and preserve existing routes with targeted rollback documented.
 - 2026-10-02 [Changed] Expand development to six corrected worker replicas, verify preserved existing containers and queue progress, and document server concurrency limits and return to four workers.
 - 2026-10-02 [Fixed] Prevent concurrent inference workers from deadlocking during queue maintenance; test cancellation and lock release, deploy four development replicas and verify parallel processing.
 - 2026-10-02 [Changed] Run and verify two concurrent development fallback requests using existing worker replicas; document scope, private rollback evidence and return to one worker.
@@ -163,7 +165,7 @@ This file records repository plans, fixes, implementation, documentation, and op
 - 2026-10-02 [Changed] Prepare the 0.1.2 municipal corrections patch, align OpenAPI/MCP metadata and release notes, and retain the development-to-main software promotion gates.
 - 2026-10-02 [Fixed] Correct Cascina listing dates and scoped PDF selection, add reviewed CSRF interpretation reuse, verify development collection and retire only stale unattempted COC work while preserving originals and provider controls.
 - 2026-10-02 [Changed] Prioritize enabled regions and current enabled municipality counts in the backoffice regional table; show enabled/total counts and verify synthetic ordering, isolated database reads and the development browser.
-- 2026-10-02 [Changed] Configure tailnet-only HTTPS access to the development status frontend and verify frontend and backoffice access in the integrated browser.
+- 2026-10-02 [Changed] Configure private network HTTPS access to the development status frontend and verify frontend and backoffice access in the integrated browser.
 - 2026-10-02 [Changed] Add reviewed source-scoped external PDF attachments, content filtering and preview/collector validation; verify failure persistence and activate the verified Livorno development revision with rollback evidence.
 
 - 2026-10-02 [Changed] Verify Livorno's ordinance download with the application HTTP client and a normal browser; refine the earlier access finding and document validation limits.

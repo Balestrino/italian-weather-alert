@@ -24,7 +24,7 @@ func HandlerWithAdministration(checks map[string]health.Check, runtime AdminRunt
 	adminTerritoryRoutes(mux, runtime)
 	adminAlertRoutes(mux, runtime)
 	mux.Handle("/", adminMux(checks))
-	return adminBoundaryWithOrigin(adminTerritorialContext(mux, runtime), runtime.TailscaleOrigin)
+	return adminBoundaryWithOrigin(adminTerritorialContext(mux, runtime), runtime.PrivateOrigin)
 }
 
 func adminMux(checks map[string]health.Check) http.Handler {

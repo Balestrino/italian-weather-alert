@@ -15,7 +15,7 @@ import (
 
 type Config struct {
 	Environment                                                            string
-	AdminTailscaleOrigin                                                   string
+	AdminPrivateOrigin                                                     string
 	Role, Listen, PostgresHost, PostgresUser, PostgresDB, PostgresPassword string
 	RustFSURL, CrawlURL, CrawlToken                                        string
 	PublicAllowance, PublicMaxPageSize                                     int
@@ -44,9 +44,9 @@ func Load() (Config, error) {
 	c.Listen = env("IWA_LISTEN", defaultListen)
 	if c.Role == "admin" {
 		c.Listen = env("IWA_LISTEN", "127.0.0.1:8081")
-		c.AdminTailscaleOrigin = os.Getenv("IWA_ADMIN_TAILSCALE_ORIGIN")
-		if c.AdminTailscaleOrigin != "" && !ValidAdminTailscaleOrigin(c.AdminTailscaleOrigin) {
-			return Config{}, errors.New("IWA_ADMIN_TAILSCALE_ORIGIN must be an exact HTTPS ts.net origin")
+		c.AdminPrivateOrigin = os.Getenv("IWA_ADMIN_PRIVATE_ORIGIN")
+		if c.AdminPrivateOrigin != "" && !ValidAdminPrivateOrigin(c.AdminPrivateOrigin) {
+			return Config{}, errors.New("IWA_ADMIN_PRIVATE_ORIGIN must be an exact HTTPS origin with a DNS name")
 		}
 		host, _, err := net.SplitHostPort(c.Listen)
 		ip := net.ParseIP(host)
@@ -189,7 +189,38 @@ func secretFile(label, path string) (string, error) {
 	return s, nil
 }
 
-// ValidAdminTailscaleOrigin permits one canonical Serve HTTPS origin, never a wildcard.
-func ValidAdminTailscaleOrigin(origin string) bool {
-	return regexp.MustCompile(`^https://[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.ts\.net$`).MatchString(origin)
+var (
+	adminDNSLabel = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
+	// Browsers can interpret numeric hostnames as abbreviated or hexadecimal IPv4.
+	adminNumericSuffix = regexp.MustCompile(`^([0-9]+|0x[0-9a-f]*)$`)
+)
+
+// ValidAdminPrivateOrigin checks the serialized HTTPS origin exactly as a
+// browser would send it. Accepting a URL and discarding components could
+// silently broaden a setting containing a path, query or fragment.
+func ValidAdminPrivateOrigin(origin string) bool {
+	authority, ok := strings.CutPrefix(origin, "https://")
+	if !ok {
+		return false
+	}
+	host, port, hasPort := strings.Cut(authority, ":")
+	if hasPort {
+		n, err := strconv.Atoi(port)
+		if err != nil || n < 1 || n > 65535 || n == 443 || strconv.Itoa(n) != port {
+			return false
+		}
+	}
+	if len(host) > 253 {
+		return false
+	}
+	labels := strings.Split(host, ".")
+	if len(labels) < 2 || adminNumericSuffix.MatchString(labels[len(labels)-1]) {
+		return false
+	}
+	for _, label := range labels {
+		if !adminDNSLabel.MatchString(label) {
+			return false
+		}
+	}
+	return true
 }

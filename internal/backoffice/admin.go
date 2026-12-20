@@ -17,11 +17,11 @@ func adminBoundary(next http.Handler) http.Handler {
 	return adminBoundaryWithOrigin(next, "")
 }
 
-// The loopback port mapping and tailnet ACLs remain the access boundary.
+// The loopback port mapping and private network policies remain the access boundary.
 // Trust only the configured external origin; forwarded headers grant no access.
 func adminBoundaryWithOrigin(next http.Handler, origin string) http.Handler {
 	externalHost := ""
-	if config.ValidAdminTailscaleOrigin(origin) {
+	if config.ValidAdminPrivateOrigin(origin) {
 		externalHost = strings.TrimPrefix(origin, "https://")
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
