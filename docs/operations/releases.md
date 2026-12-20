@@ -4,6 +4,12 @@ This is the public procedure for preparing and checking an IWA release. The prod
 
 ## Versioned software releases
 
+### Listener security upgrade
+
+Before replacing either listener, follow the
+[credential migration and rollback](environments.md#upgrade-listener-credentials).
+Rehearse both listeners with the release image. Reapply grants after restore.
+
 ### Unreleased storage changes
 
 Before deploying a revision containing `bound-evidence-storage`, verify the

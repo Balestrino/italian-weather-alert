@@ -1,14 +1,24 @@
 # Private access over NetBird
 
-The backoffice has **no application login**. Keep the host port on loopback and
-the Compose listener on its [dedicated ingress](environments.md#network-isolation).
-Only authorized operators may reach it. Host and Origin checks protect the
-browser but do not authenticate a device.
+The backoffice requires HTTP Basic authentication with username `admin`
+and the generated `admin_password` from the selected environment's private
+secrets directory. Native admin startup reads `IWA_ADMIN_PASSWORD_FILE`.
+Use a password manager and keep credentials out of URLs, shell arguments
+and logs. Use only loopback, an SSH forward or a private HTTPS proxy that
+passes Authorization to the backend. [Basic authentication](https://datatracker.ietf.org/doc/html/rfc7617)
+does not encrypt credentials. This shared login provides no individual
+attribution. Rotate it when access changes and recreate admin.
+
+Keep the port on loopback with [dedicated ingress](environments.md#network-isolation).
+Host and Origin checks apply before the challenge. Verify HTTP 401 without
+credentials and HTTP 200 with `curl --user admin http://127.0.0.1:8081/admin/status`
+using the interactive prompt. Only exact GET and HEAD requests to
+`/health/live` and `/health/ready` are exempt from the password check.
 
 ## Development API for two readers
 
-Use the existing NetBird network. No new domain, certificate, proxy or
-container is needed. The development API shares TCP 8080 with MCP and Scalar.
+Use the existing NetBird network and the optional systemd relay below.
+The development API shares TCP 8080 with MCP and Scalar.
 An allowed reader can reach the entire public listener, including other
 published municipalities. The example below requests only Calcinaia.
 
@@ -42,7 +52,7 @@ using a result. An error or incomplete response cannot establish an all-clear.
 
 ## Host ingress on Linux
 
-Docker publishes the development API on all IPv4 interfaces. The
+Docker publishes only on loopback. The optional relay uses the mesh IPv4. The
 [example nftables table](../../deploy/iwa-api-filter.nft.example) filters
 incoming packets to local TCP 8080 before [Docker port translation](https://docs.docker.com/engine/network/packet-filtering-firewalls/).
 It permits only the reviewed source pair on the mesh interface to the
@@ -50,7 +60,7 @@ VM's mesh IPv4. Local requests and internal container-to-container calls
 continue separately. The filter also denies IPv6 ingress to this port.
 
 On a systemd host with nftables support for `destroy table`, save the current
-rules privately. Confirm that the table name and service are unused. Copy
+rules privately. Check for a prior installation before replacing any unit. Copy
 the example to a private file, replace the sample addresses, and check the
 interface name and published port. Install this before publishing the port.
 
@@ -63,13 +73,33 @@ sudo systemctl enable --now iwa-api-filter.service
 sudo nft list table inet iwa_api
 ```
 
-The [unit](../../deploy/iwa-api-filter.service) runs before Docker at boot.
-Docker can still start if the unit fails. Check the live table after boot,
-firewall changes and Docker upgrades. Treat a missing table as exposure.
-Reapply the reviewed file with `sudo systemctl reload iwa-api-filter` if
-active, or start the unit again. Keep the listener stopped if protection
-cannot be restored. Stopping the unit leaves the kernel rules in place.
-Never flush the host ruleset to update this table.
+After the [listener upgrade](environments.md#upgrade-listener-credentials),
+verify Docker publishes the API only on 127.0.0.1. For direct readers copy
+[the socket template](../../deploy/iwa-api-reader.socket) to
+`.local/iwa-api-reader.socket` and set the same mesh IPv4, port and device
+as in the filter. Keep a single explicit address. Check the
+[relay service](../../deploy/iwa-api-reader.service) binary path and match
+the destination to the Docker loopback port. Both readers share the relay's
+request budget. Keep trusted proxies empty for this route.
+
+```sh
+sudo install -m 0644 .local/iwa-api-reader.socket deploy/iwa-api-reader.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now iwa-api-reader.socket
+sudo systemctl status iwa-api-reader.socket
+sudo nft list table inet iwa_api
+```
+
+The [filter unit](../../deploy/iwa-api-filter.service) runs before Docker.
+The socket requires it, reapplies the filter before binding and listens only
+on the selected device. A missing mesh address or failed filter load leaves
+local access available. Start the socket again when the prerequisites recover.
+Check after reboot and firewall changes. An out-of-band ruleset flush does
+not stop a running socket. If rules are missing, immediately run
+`sudo systemctl stop iwa-api-reader.socket iwa-api-reader.service`,
+reload the reviewed filter and recheck clients after restarting the socket.
+For rollback disable the socket with `sudo systemctl disable --now iwa-api-reader.socket`
+and use SSH. Never flush the host ruleset to update this table.
 
 ## Start with SSH
 

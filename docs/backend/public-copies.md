@@ -35,12 +35,26 @@ interpretation failure does not erase either metadata or retained bytes.
 | --- | --- | --- |
 | `IWA_PUBLIC_COPY_ACCESS_ENABLED` | `false` | global application gate |
 | `IWA_PUBLIC_BASE_URL` | empty | required HTTP(S) origin when enabled |
-| `IWA_RUSTFS_*` secret files | mounted privately | read retained objects only after authorization |
+| `IWA_RUSTFS_*` secret files | only when enabled | read retained objects only after authorization |
 
-The public process does not load object credentials while the global gate is
-off. Compose makes the secret files available for an explicit enablement, but
-RustFS remains on the internal network with no host port and no public bucket
-policy. Source restrictions are data, not deployment toggles: operators must
+By default public receives no object secrets. Before enabling copies,
+create a dedicated RustFS user in the private IAM administration interface
+and attach only [this policy](../../deploy/public-copies-policy.json).
+Use the [RustFS IAM guide](https://docs.rustfs.com/en/security-compliance/iam).
+Keep the console private. The account can read all objects under
+`iwa-originals/sha256/`, including unpublished originals if a key is known.
+It cannot list, upload or delete them. The application still authorizes each
+request. Never copy the root keys into the reader files.
+
+Place its access key in `public_rustfs_access_key` and secret in
+`public_rustfs_secret_key` under the environment's protected secrets directory,
+readable by the container UID. Set `IWA_PUBLIC_COPY_ACCESS_ENABLED=true`
+and `IWA_PUBLIC_BASE_URL` in the selected environment file.
+`scripts/compose-env.sh` includes the [copy overlay](../../deploy/compose.public-copies.yaml)
+automatically. Recreate public and check a permitted and a denied document.
+To disable, set the flag to false, recreate public and revoke the IAM user.
+
+Source restrictions are data, not deployment toggles: operators must
 activate an evidenced configuration with `copies_permitted=true`; the global
 switch cannot override a source prohibition.
 

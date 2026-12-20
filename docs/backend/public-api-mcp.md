@@ -40,11 +40,10 @@ against a local public handler: the reference rendered all six endpoints with
 no violation, and a deliberately wrong digest left only the plain link. That
 check did not send a request from the reference's interactive client.
 
-In development the public host port binds to `0.0.0.0`. Restrict incoming
-traffic to the two approved NetBird readers with a host filter. Use the
-VM's mesh address for `/docs`, JSON API and MCP on the same origin.
-Keep the filter in sync with `IWA_PUBLIC_PORT`. Staging/production public ports
-and every administrative host port remain on loopback.
+Compose publishes each API on loopback. The optional filtered host relay
+serves the two approved development readers over NetBird. Both readers
+share a rate budget at the backend. Leave the relay outside trusted proxy
+ranges because it does not sanitize client-supplied forwarding headers.
 
 For remote development use the [NetBird access guide](../operations/private-access.md).
 The example SSH forward serves Scalar at `http://127.0.0.1:18080/docs`. For

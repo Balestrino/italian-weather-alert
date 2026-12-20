@@ -8,9 +8,12 @@ IWA uses three Docker Compose projects from one repository directory on one host
 | Staging | `iwa-staging` | `28080` / `28081` | `.local/staging.env` / `.local/staging/secrets/` | Candidate built once by the release helper |
 | Production | `iwa-production` | `38080` / `38081` | `.local/production.env` / `.local/production/secrets/` | Operator-approved GHCR digest |
 
-These are example ports; select free ports in each private environment file. The development public listener binds to `0.0.0.0`, exposing JSON API, MCP and documentation on all host IPv4 interfaces at `IWA_PUBLIC_PORT` (default `8080`). Restrict incoming traffic to the two authorized readers with the [NetBird policy and host filter](private-access.md#host-ingress-on-linux). Use `http://127.0.0.1:8080` locally. Staging and production explicitly publish the public listener on `127.0.0.1`; administration stays on `127.0.0.1` in every environment. Only public/admin HTTP listeners publish host ports. Databases, object storage, crawlers and workers have no host ports. A new installation has no accepted sources or live collection. Production preparation selects no services and creates no containers.
-
-For an existing development stack, apply the API binding without rebuilding its image or restarting dependencies with `scripts/compose-env.sh development up -d --no-deps --no-build --pull never --wait public`. The runtime boundary checks verify the selected environment's host binding and use loopback for local readiness requests. Native public startup with `IWA_ENVIRONMENT=development` also defaults to `0.0.0.0:8080`; an explicit `IWA_LISTEN` takes precedence.
+Choose free ports for each project. All host mappings and native listener
+defaults use loopback. Development readers can use the optional
+[filtered NetBird relay](private-access.md#host-ingress-on-linux).
+Only public and admin HTTP listeners publish ports. Databases, object
+storage, crawlers and workers have no host ports. Fresh installations have
+no accepted sources or live collection. Production remains opt-in.
 
 For a targeted development public-listener repair, set `IWA_PUBLIC_IMAGE` in `.local/development.env`; it defaults to `IWA_APP_IMAGE` and leaves other services on their existing image selection. Staging and production ignore this override and retain the shared release image.
 
@@ -52,6 +55,38 @@ If `iwa` or `iwa-staging` already exists on this Docker host, adopt its settings
 
 Keep the existing PostgreSQL password, RustFS keys, crawl token, cursor key and any provider/notification configuration in the appropriate ignored `.local/<environment>/secrets/` directory. Copy current private settings into `.local/<environment>.env`; inspect paths and selected images before startup. Do not blindly replace existing environment files with examples. Existing custom file permissions/ACLs are preserved by secret initialization.
 
+### Upgrade listener credentials
+
+1. Confirm a restorable backup and preserve the matching Compose files,
+   image and private settings. Verify existing secrets are present before
+   running `python3 scripts/init-secrets.py --directory .local/development/secrets`
+   for development. Substitute the corresponding directory per environment.
+   It creates missing `admin_password` and `public_postgres_password` files
+   without overwriting existing credentials. Keep each parent directory private.
+2. Select compatible public **and** admin images. Clear stale per-service
+   image overrides. Run the environment's `admin migrate` command with the
+   new image before starting public. Repeat after restoring a database dump
+   because backups exclude ACLs. The migration creates or refreshes
+   `iwa_public` on this project's dedicated PostgreSQL cluster. It fails on
+   a conflicting role. The API can read the tables listed in
+   [role.sql](../../internal/backend/publicquery/role.sql) and insert/delete
+   saved pages only. This limits writes but still permits reading internal
+   rows of those tables. Worker, backup and admin retain their existing roles.
+3. For enabled copies, provision [scoped keys](../backend/public-copies.md#configuration-and-isolation)
+   first. Keep copies disabled otherwise. Native public processes must use
+   `IWA_POSTGRES_PASSWORD_FILE` pointing to the public password. Native admin
+   migration uses `IWA_PUBLIC_POSTGRES_PASSWORD_FILE` for that same file.
+4. Recreate both listeners, check readiness and the
+   [admin challenge](private-access.md), then run the runtime checker and
+   smoke test. For direct development readers, arrange a maintenance window
+   to replace the previous wildcard mapping with the filtered relay.
+5. Rotate the public password by replacing its file, rerunning migration and
+   recreating public and admin to refresh bind mounts. For rollback, stop
+   the relay, keep remote access blocked and restore the saved matching
+   configuration and images only behind loopback. Older versions require
+   broader database privileges and lack the login. Disable the unused
+   `iwa_public` login after stopping the new listener if reverting.
+
 The fixed volume names are `iwa_postgres_data` / `iwa_rustfs_data`, `iwa-staging_postgres_data` / `iwa-staging_rustfs_data`, and `iwa-production_postgres_data` / `iwa-production_rustfs_data`. Routine stop, upgrade and rollback keep them. Do not use `down -v` as routine maintenance.
 
 ## Fresh development
@@ -80,7 +115,7 @@ scripts/compose-env.sh staging up -d --no-build --pull never --wait --wait-timeo
 python3 scripts/smoke-compose.py staging
 python3 scripts/check-deployment-config.py --environment staging --runtime
 curl --fail http://127.0.0.1:28080/health/ready
-curl --fail http://127.0.0.1:28081/admin/status
+curl --fail --user admin http://127.0.0.1:28081/admin/status
 ```
 
 No application build belongs in these staging steps. Test controlled fixtures using [release operations](releases.md), then publish that candidate. Workers and inference remain off unless explicitly configured for the intended check.
@@ -117,7 +152,7 @@ Each project keeps its services on separate networks:
 
 Crawl4AI drives a browser over pages it does not control, so it shares a network only with its callers. It cannot resolve or reach PostgreSQL or RustFS. The public listener joins `crawl` only because readiness reports the crawler.
 
-The administrative interface has no authentication: its network position is its access boundary. In containers it listens only on `admin_ingress`, through the alias `admin-ingress`, so the loopback port mapping is the only way in. No other container can connect to it, whatever Host header it sends. Its own container health check presents a loopback authority. Native development keeps the loopback-only rule.
+The administrative interface requires [a password and private access](private-access.md). In containers it listens only on `admin_ingress`, through the alias `admin-ingress`, so the loopback port mapping is the only way in. No other container can connect to it, whatever Host header it sends. Its own container health check presents a loopback authority. Native development keeps the loopback-only rule.
 
 Crawl4AI runs with all capabilities dropped, no privilege escalation and at most 512 processes. Each restriction was kept after a real crawl succeeded under it on 28 November 2026. A read-only root filesystem also passed the crawl, with memory-backed mounts for the paths the image writes, but is not applied: the crawler log has no rotation (about 90 MB after seven weeks in development) and would grow inside the container's memory ceiling.
 

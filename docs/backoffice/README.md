@@ -5,6 +5,8 @@ presenters and the embedded `ui/` templates, CSS and JavaScript. `cmd/iwa`
 composes it when `IWA_ROLE=admin`; configuration and data services remain in the
 backend.
 
+The private listener requires [Basic authentication](../operations/private-access.md)
+for HTML, assets, forms and JSON. Only live and ready probes are exempt.
 The default local address is `http://127.0.0.1:8081/admin/`. The interface starts
 with regions and municipalities; Operazioni and Sistema provide cross-territory
 tools. The regional table places enabled regions first, then sorts each group by

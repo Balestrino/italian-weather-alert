@@ -13,7 +13,7 @@ python3 scripts/init-secrets.py --directory .local/development/secrets
 scripts/compose-env.sh development config --quiet
 ```
 
-The ignored environment file selects development's image and ports, defaulting to `8080` and `8081`. The public API/MCP port binds to `0.0.0.0`; the admin port binds to loopback. Edit these ports if occupied. The wrapper clears shell overrides; persistent values belong in `.local/development.env`. Secret generation preserves existing values and creates disabled notification/backup configurations. It does not create an inference-provider key.
+The ignored environment file selects development's image and ports, defaulting to `8080` and `8081`. Both ports bind to loopback. See [private access](../operations/private-access.md) for remote readers. Edit these ports if occupied. The wrapper clears shell overrides; persistent values belong in `.local/development.env`. Secret generation preserves existing values and creates disabled notification/backup configurations. It does not create an inference-provider key.
 
 ## 2. Start dependencies and initialize storage
 
@@ -28,6 +28,11 @@ Migration prepares the application schema; storage initialization prepares the p
 
 ## 3. Start and check the listeners
 
+Use the generated `.local/development/secrets/admin_password` at the
+password prompt. Upgrading an existing installation requires the
+[credential migration](../operations/environments.md#upgrade-listener-credentials).
+
+
 ```sh
 scripts/compose-env.sh development up -d --no-build --pull never --wait --wait-timeout 180 public admin
 scripts/compose-env.sh development ps
@@ -35,7 +40,7 @@ python3 scripts/smoke-compose.py development
 python3 scripts/check-deployment-config.py --environment development --runtime
 curl --fail http://127.0.0.1:8080/health/ready
 curl --fail http://127.0.0.1:8081/health/ready
-curl --fail http://127.0.0.1:8081/admin/status
+curl --fail --user admin http://127.0.0.1:8081/admin/status
 ```
 
 Open [the administration UI](http://127.0.0.1:8081/admin/). The public JSON API is `http://127.0.0.1:8080/v1/` and MCP is `http://127.0.0.1:8080/mcp`. Substitute configured ports in URLs. A new database has no accepted sources, so empty public results are expected. The [coverage tracker](../coverage.md) does not import runtime sources automatically.

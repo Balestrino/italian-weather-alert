@@ -4,6 +4,7 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-12-20 [Changed] Document listener credential migration, scoped RustFS access, private administration and filtered NetBird relay setup and rollback.
 - 2026-12-20 [Security] Isolate public database and object credentials, require an admin password and restrict development API access to loopback with an optional filtered mesh relay.
 - 2026-12-20 [Added] Compare municipal weather notices with historical CFR rows by risk and time, keeping evidence and unresolved editions in diagnostic receipts.
 - 2026-12-20 [Fixed] Recover explicit municipal weather announcements from negative footer classifications, reject stale reuse and verify the November Calcinaia sample against CFR editions.
