@@ -122,6 +122,26 @@ func automaticExtraction(f *verificationFixture, source string, v documents.Vers
 
 func TestAutomaticVerificationRevisitsPrimaryAndPreservesHistory(t *testing.T) {
 	f := automaticFixture(t)
+	// The supporting register shares the municipal product and territory.
+	// Only the website can be the primary counterpart for a platform notice.
+	reg := registry.New(f.pool)
+	albo := &registry.JCityGovAlboContract{
+		MunicipalityISTAT: "050004", ServesSource: "municipal", Origin: "https://albo.example",
+		ListPath: "/list", DetailPathPrefix: "/acts/", PageBound: 1, Categories: map[string]string{"ordinanza": "ORDINANZE"},
+	}
+	proof := registry.Evidence{URL: "https://municipal.example", Locator: "synthetic albo referral", ObservedAt: f.at}
+	cfg := registry.Configuration{
+		JCityGovAlbo: albo, AccessMethod: registry.JCityGovAlboAccess, Attribution: "synthetic",
+		URL: albo.ListURL(), Sections: []string{albo.ListURL()},
+		Policy:   registry.Policy{Evidence: &proof, CollectionPermitted: true, RetentionPermitted: true},
+		Referral: &registry.Referral{Evidence: proof, Destination: albo.ListURL(), Context: "supporting acts", Sections: []string{albo.ListURL()}, ProductID: "municipal", Territory: "050004"},
+	}
+	if err := reg.CreateChannel(f.ctx, registry.Channel{ID: "albo", PublisherID: "municipality", Platform: "jcitygov-albo", URL: albo.Origin, External: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.CreateSource(f.ctx, registry.Source{ID: "albo", AuthorityID: "municipality", ChannelID: "albo", ProductID: "municipal", Territory: "050004"}, cfg, "fixture"); err != nil {
+		t.Fatal(err)
+	}
 	c, text := automaticRetain(f, "platform", "1", "chiusura")
 	automaticExtraction(f, "platform", c, text, "chiusura")
 	p, ptext := automaticRetain(f, "municipal", "act", "chiusura")

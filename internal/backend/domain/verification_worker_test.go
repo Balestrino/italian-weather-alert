@@ -3,11 +3,47 @@ package domain
 import (
 	"context"
 	"encoding/json"
-	"github.com/Balestrino/italian-weather-alert/internal/backend/documents"
-	"github.com/Balestrino/italian-weather-alert/internal/backend/extraction"
 	"testing"
 	"time"
+
+	"github.com/Balestrino/italian-weather-alert/internal/backend/documents"
+	"github.com/Balestrino/italian-weather-alert/internal/backend/extraction"
+	"github.com/Balestrino/italian-weather-alert/internal/backend/registry"
 )
+
+func TestAutomaticMunicipalPrimaryWithSupportingAlbo(t *testing.T) {
+	site := verificationSourceState{ID: "website", Territory: "050004", Product: "municipal", Enabled: true, Healthy: true}
+	albo := site
+	albo.ID = "support"
+	albo.Configuration.JCityGovAlbo = &registry.JCityGovAlboContract{ServesSource: site.ID, MunicipalityISTAT: site.Territory}
+	platform := site
+	platform.ID = "platform"
+	platform.Configuration.CittadinoInformato = &registry.CittadinoInformatoContract{}
+	candidate := verificationDocument{Source: platform}
+	other := site
+	other.ID = "second-website"
+	paused := site
+	paused.Enabled = false
+	for _, tt := range []struct {
+		name                  string
+		sources               []verificationSourceState
+		wantID, state, reason string
+	}{
+		{"albo first", []verificationSourceState{albo, platform, site}, site.ID, "missing", "no_retained_counterpart"},
+		{"site first", []verificationSourceState{site, albo}, site.ID, "missing", "no_retained_counterpart"},
+		{"no site", []verificationSourceState{albo, platform}, "", "unavailable", "primary_source_not_active"},
+		{"paused site", []verificationSourceState{albo, paused}, site.ID, "unavailable", "primary_check_incomplete_or_delayed"},
+		{"two sites", []verificationSourceState{site, albo, other}, site.ID, "unavailable", "primary_source_ambiguous"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			w := VerificationWorker{}
+			got := w.check("municipal", candidate, nil, tt.sources, time.Now(), false)
+			if got.SourceID != tt.wantID || got.State != tt.state || got.Reason != tt.reason {
+				t.Fatalf("unexpected municipal check: %+v", got)
+			}
+		})
+	}
+}
 
 func TestAutomaticMeasureEvidenceDoesNotBorrowPageDates(t *testing.T) {
 	text := "Pubblicato il 04/10/2026. Ordinanza 42/2026 del 03/10/2026: chiusura del Sottopasso sintetico."

@@ -986,3 +986,15 @@ Public/admin and one worker are replaced, five dependencies/source controls and
 69 historical configuration hashes preserved. Full semantic scope/relationship
 review and source acceptance remain open. Private evidence:
 `preview-pdf-recovery-20261024`; public record: CLN-048.
+
+## 38. Calcinaia primary source selection — 20 December 2026
+
+- [x] 38.1 Reproduce CLN-050 and exclude supporting JCityGov registers from automatic primary selection and document discovery. Keep the municipal website primary and preserve referenced-act resolution.
+- [x] 38.2 Verify source order, missing and paused websites, genuine ambiguity, regional comparisons and immutable receipt history using synthetic fixtures and isolated PostgreSQL.
+- [x] 38.3 Apply the correction to the development worker, check new comparisons against the municipal website and verify previous receipts and collection controls remain intact.
+
+**38 verified — 20 December 2026.** The regression reproduced with the
+supporting register present. The Go suite and targeted PostgreSQL tests with
+the race detector passed after the correction. The development worker selected
+the municipal website and preserved prior receipts. Multiple matching documents
+remain a separate limitation. See CLN-051 and private record `primary-20261220`.

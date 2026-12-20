@@ -318,6 +318,12 @@ con interrogazione degli originali già conservati dalle primarie. Rispetta i ga
 fonte, sospensione interpretativa e territorio; PostgreSQL serializza le repliche.
 Le richieste pubbliche non avviano raccolta o inferenza.
 
+Per Calcinaia il sito del Comune è la fonte primaria. Il verificatore
+automatico esclude i registri di supporto configurati con `jcitygov_albo`
+anche quando hanno lo stesso prodotto e territorio. Se il sito manca, è
+sospeso o è in ritardo, il confronto resta indisponibile. Il percorso degli
+atti citati continua a consultare l’albo. Vedere [CLN-051](../territori/09-toscana/comuni/050004-calcinaia.md#cln-051--sito-comunale-come-fonte-primaria-dei-confronti-automatici).
+
 Il controllo individua controparti tramite risorsa condivisa, titolo esatto o corpo
 completo. Consulta versioni, estrazioni ordinarie e OCR completo; l'identità dell'atto
 richiede una clausola esplicita numero/data nella stessa evidenza della misura.

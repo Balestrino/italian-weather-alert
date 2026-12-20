@@ -42,8 +42,11 @@ contenuti del dominio o dedurre assenza di avvisi da un elenco vuoto.
 
 ## Guida operativa
 
-Per i confronti di Cittadino Informato con esito `primary_source_ambiguous`,
-controllare se il verificatore include l’albo insieme al sito primario (CLN-050).
+Per confrontare le misure di Cittadino Informato usare il sito comunale
+`calcinaia-municipal` come fonte primaria. L’albo serve solo per gli atti
+citati. CLN-051 corregge la selezione descritta in CLN-050. Distinguere
+`primary_source_ambiguous` (più fonti primarie) da `counterpart_ambiguous`
+(più documenti candidati della stessa fonte).
 
 CLN-048 completa il seguito dei sei casi prioritari con PDF. Una verifica
 completa successiva alla preview può ora fornire il PDF obbligatorio omesso,
@@ -258,6 +261,21 @@ attesi revisionati e i casi non eseguiti completati. Un recupero dell'acquisizio
 o un test sintetico positivo non chiude da solo quel report. Vedere CLN-005.
 
 ## Registro delle scoperte
+
+### CLN-051 — Sito comunale come fonte primaria dei confronti automatici
+
+Il 2026-12-20 in development il [verificatore](../../../../internal/backend/domain/verification_worker.go)
+ha escluso l’albo di supporto sia dalla ricerca dei documenti sia dalla
+selezione della fonte. Il sito comunale (rev. 2) resta la primaria per
+Cittadino Informato (rev. 1), con l’albo (rev. 1) riservato agli atti citati.
+La correzione di CLN-050 è applicata e verificata con prove sintetiche,
+PostgreSQL isolato e nuove ricevute del worker ordinario. Le ricevute
+precedenti restano consultabili. Vedere il [task 38](../../../../openspec/changes/define-toscana-alert-service/tasks.md)
+e il registro privato `primary-20261220`.
+
+Resta da verificare l’identità dei documenti quando più pagine comunali
+corrispondono allo stesso avviso. Conservare l’incertezza finché mancano
+una corrispondenza univoca o prove sufficienti su atto, edizione e validità.
 
 ### CLN-050 — Fonte primaria nel confronto con Cittadino Informato
 

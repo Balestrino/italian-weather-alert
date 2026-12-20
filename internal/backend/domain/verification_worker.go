@@ -64,6 +64,12 @@ type verificationSourceState struct {
 	CheckedAt                        time.Time
 }
 
+// Cittadino Informato supplies candidates. The albo only supplies referenced
+// acts and must never compete with the municipal site or replace it.
+func (s verificationSourceState) isPrimaryChannel() bool {
+	return s.Configuration.CittadinoInformato == nil && s.Configuration.JCityGovAlbo == nil
+}
+
 type verificationDocument struct {
 	Version    documents.Version
 	URL        string
@@ -111,7 +117,7 @@ func (w *VerificationWorker) RunOnce(ctx context.Context, at time.Time) (int, er
 		}
 		var municipal, regional []verificationDocument
 		for _, primary := range sources {
-			if primary.Configuration.CittadinoInformato != nil || !primary.Enabled {
+			if !primary.isPrimaryChannel() || !primary.Enabled {
 				continue
 			}
 			if primary.Product == "municipal" && primary.Territory != platform.Territory {
@@ -447,7 +453,7 @@ func (w *VerificationWorker) check(role string, candidate verificationDocument, 
 	check := VerificationCheck{Role: role, State: "unavailable", Reason: "primary_source_not_active", CheckedAt: at}
 	var configured []verificationSourceState
 	for _, s := range sources {
-		if s.Configuration.CittadinoInformato != nil {
+		if !s.isPrimaryChannel() {
 			continue
 		}
 		if !regional && s.Product == "municipal" && s.Territory == candidate.Source.Territory || regional && s.Product == ProductCriticality && slices.Contains([]string{"09", "toscana", "regione toscana"}, strings.ToLower(s.Territory)) {

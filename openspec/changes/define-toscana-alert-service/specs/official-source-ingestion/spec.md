@@ -115,6 +115,12 @@ Verification inputs SHALL identify retained resources and literal field selectio
 
 Task 26.2 SHALL remain open until a bounded development run exercises the acquisition-to-verification path and persists inspectable receipts across the three channel roles, including a regional republication and a local measure, with tested missing, unavailable, non-comparable and conflicting evidence behavior. The run SHALL verify independent primary collection and diagnostic-only admission for unsupported candidates. A planning edit or legal/technical documentation inventory alone SHALL NOT complete the task. The subsequent scheduled trial, source acceptance and public activation SHALL remain separate tasks.
 
+#### Scenario: Calcinaia has a municipal website and a supporting register
+- **WHEN** Cittadino Informato supplies a local candidate for Calcinaia and the municipal website and JCityGov albo are registered for the same territory
+- **THEN** the automatic verifier SHALL use the website as the primary municipal source and exclude the supporting register from both primary document discovery and source selection
+- **AND** the register SHALL remain available for explicitly referenced acts only. An absent, paused or delayed website SHALL leave the check unavailable, and multiple genuine municipal primaries SHALL remain ambiguous
+- **AND** a changed selection SHALL produce a new comparison for eligible candidates while preserving earlier receipts and independent CFR verification
+
 #### Scenario: Multi-source verification closes acquisition readiness
 - **WHEN** recognized selected channels have a working bounded acquisition and persistent verification path, and the required development run and failure cases pass
 - **THEN** task 26.2 can be completed from inspectable multi-source results without obtaining license or legal-basis documentation, while source acceptance and scheduled activation remain separate
