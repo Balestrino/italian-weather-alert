@@ -16,7 +16,7 @@
 
 - [x] 3.1 Update backoffice, architecture, API/MCP, release and recovery guidance. Include separate SSH and HTTPS paths for administration, frontend and Scalar. Verify links and port mappings against resolved templates.
 - [x] 3.2 Align the active public access draft, related checklists, historical changelog prose and archived plans. Review dates and completion flags and verify zero retired provider references in the proposed tracked tree.
-- [ ] 3.3 Run Go race tests, vet, command builds, the deployment checker and Python environment tests. Validate this change and affected OpenSpec drafts against their baselines. Record the changelog and verify CI, Coverage and Security on the candidate revision when pushed.
+- [x] 3.3 Run Go race tests, vet, command builds, the deployment checker and Python environment tests. Validate this change and affected OpenSpec drafts against their baselines. Record the changelog and verify CI, Coverage and Security on the candidate revision when pushed.
 
 ## 4. Private routing and rehearsal
 
@@ -30,3 +30,9 @@
 - [ ] 5.2 Enable the reviewed private HTTPS route. Verify a trusted certificate and usable dashboard from an authorized peer, denial from an excluded peer and outside the mesh, and no direct remote access to the backend port. Apply the design rollback on failure.
 - [ ] 5.3 Run the development runtime checker and nondisruptive smoke test. Verify the frontend, Scalar, OpenAPI and MCP remain usable, private paths stay unavailable publicly, and recovery via SSH still works.
 - [x] 5.4 Migrate remaining private environment files under their respective authorizations without starting services. Verify zero obsolete settings per environment and leave unapproved environments explicitly pending. Update the progress table and changelog without publishing operational evidence.
+
+## Verification record
+
+On 20 December 2026 the [CI](https://github.com/Balestrino/italian-weather-alert/actions/runs/50616713198), [Coverage](https://github.com/Balestrino/italian-weather-alert/actions/runs/50616713189) and [Security](https://github.com/Balestrino/italian-weather-alert/actions/runs/50616713184) checks passed on `d71b0c7`. Local checks covered the Go race suite, vet, command builds, module integrity, reachable vulnerabilities, 49 Python tests and strict OpenSpec validation.
+
+Two disposable builds exercised the private origin changes, one with the change branch and one with only the Go access changes on the previous application baseline. Both used synthetic secrets, separate data volumes and loopback ports. A TLS proxy preserved the browser authority. The dashboard returned HTTP 403 for foreign hosts, mismatched origins and cross-site requests. An independent OpenSSH forward still reached the dashboard after the test proxy stopped. Remote peer policy, certificate renewal and a real operator workstation remain separate acceptance checks.

@@ -4,6 +4,7 @@ This file records repository plans, fixes, implementation, documentation, and op
 
 ## Unreleased
 
+- 2026-12-20 [Changed] Record NetBird migration checks, isolated HTTPS and SSH recovery rehearsals, and outstanding operator-side verification.
 - 2026-12-20 [Changed] Support an exact private HTTPS admin origin, detect configuration drift and document NetBird access, SSH recovery and isolated rollout checks.
 - 2026-12-20 [Planned] Plan private browser access over NetBird with an exact HTTPS origin, SSH recovery, legacy configuration cleanup and separate development rollout checks.
 - 2026-12-20 [Changed] Record security and frontend checks and document how to retire an obsolete crawler image across environments while preserving volumes and rollback references.
