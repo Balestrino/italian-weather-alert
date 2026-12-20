@@ -80,6 +80,9 @@ func automaticRetain(f *verificationFixture, source, path, action string) (docum
 		u = "https://cittadinoinformato.it/calcinaia/wp-json/cittadino/v2/aggiornamenti/" + path + "?comune=calcinaia"
 	}
 	text := "Ordinanza 42/2026 del 03/10/2026: " + action + " del Sottopasso sintetico, per lavori urgenti alla viabilità."
+	if source == "municipal" {
+		text = strings.Replace(text, "Ordinanza 42/2026 del 03/10/2026", "Ordinanza n° 42/2026 del 3/10/2026", 1)
+	}
 	body, _ := json.Marshal(map[string]string{"contenuto": text})
 	v, err := f.docs.Retain(f.ctx, documents.Acquisition{ID: fmt.Sprintf("automatic-fixture-%d", f.serial), SourceID: source, Configuration: revision, URL: u, Metadata: json.RawMessage(`{"kind":"notice"}`), Resources: []documents.Resource{{URL: u, Role: "original", Required: true, SourceID: source, Configuration: revision, MediaType: "application/json", Bytes: body}, {URL: "https://municipal.example/acts/synthetic.pdf", Role: "attachment", SourceID: source, Configuration: revision, MediaType: "application/pdf", Bytes: []byte("%PDF-1.4 synthetic act")}}})
 	if err != nil {
@@ -295,11 +298,14 @@ func TestAutomaticMunicipalArticleMatching(t *testing.T) {
 			t.Fatalf("new receipts=%d want %d, err=%v", n, wantNew, err)
 		}
 		var version int64
-		var outcome string
+		var outcome, reason string
 		var admitted bool
-		err := f.pool.QueryRow(f.ctx, `SELECT COALESCE((c->>'version_id')::bigint,0),body->>'outcome',(body->>'admitted')::boolean
+		err := f.pool.QueryRow(f.ctx, `SELECT COALESCE((c->>'version_id')::bigint,0),body->>'outcome',c->>'reason',(body->>'admitted')::boolean
  FROM domain_verification_receipts CROSS JOIN LATERAL jsonb_array_elements(body->'checks') c
- WHERE c->>'role'='municipal' ORDER BY id DESC LIMIT 1`).Scan(&version, &outcome, &admitted)
+ WHERE c->>'role'='municipal' ORDER BY id DESC LIMIT 1`).Scan(&version, &outcome, &reason, &admitted)
+		if wantVersion != 0 && reason != "platform_no_validated_extraction" {
+			t.Fatalf("unexpected extraction reason %q", reason)
+		}
 		if err != nil || version != wantVersion || outcome != wantOutcome || admitted {
 			t.Fatalf("version=%d outcome=%q admitted=%t err=%v", version, outcome, admitted, err)
 		}

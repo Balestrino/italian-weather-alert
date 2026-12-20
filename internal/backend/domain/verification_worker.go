@@ -415,18 +415,26 @@ func (w *VerificationWorker) requests(ctx context.Context, candidate verificatio
 	}
 	if len(measures) == 0 {
 		base.Checks = []VerificationCheck{w.check("municipal", candidate, municipal, sources, at, false), {Role: "regional", State: "not_applicable", Reason: "no_interpreted_regional_claim", CheckedAt: at}}
+		if check := &base.Checks[0]; check.State == "available" {
+			check.Reason = "platform_no_validated_extraction"
+			if !candidate.Version.Complete {
+				check.Reason = "candidate_required_evidence_incomplete"
+			} else if candidate.Extraction > 0 {
+				check.Reason = "platform_no_extracted_measure"
+			}
+		}
 		return []VerificationRequest{base}, nil
 	}
 	var out []VerificationRequest
 	for _, measure := range measures {
 		r := base
 		r.CandidateKey = fmt.Sprintf("%s-measure-%d", base.CandidateKey, measure.Ordinal)
-		r.Candidate.Fields = measureSelectors(candidate, measure)
 		r.Checks = []VerificationCheck{w.check("municipal", candidate, municipal, sources, at, false), {Role: "regional", State: "not_applicable", Reason: "local_measure_without_regional_claim", CheckedAt: at}}
 		// Select a unique interpreted primary measure for the same subject/place;
 		// a changed action must remain detectable as a conflict.
 		check := &r.Checks[0]
 		if check.State == "available" {
+			check.Reason = "municipal_no_validated_extraction"
 			for _, primary := range municipal {
 				if primary.Version.ID != check.VersionID || primary.Extraction == 0 {
 					continue
@@ -438,17 +446,16 @@ func (w *VerificationWorker) requests(ctx context.Context, candidate verificatio
 				if !found {
 					continue
 				}
-				var matched []extraction.Measure
-				for _, m := range p.Measures {
-					if cleanLiteral(m.Subject) == cleanLiteral(measure.Subject) && ((m.Place == nil && measure.Place == nil) || (m.Place != nil && measure.Place != nil && cleanLiteral(*m.Place) == cleanLiteral(*measure.Place))) {
-						matched = append(matched, m)
-					}
+				selected, matched, reason := municipalMeasure(measure, p.Measures)
+				measure = selected
+				check.Reason = reason
+				if matched != nil {
+					check.Fields = measureSelectors(primary, *matched)
 				}
-				if len(matched) == 1 {
-					check.Fields = measureSelectors(primary, matched[0])
-				}
+				break
 			}
 		}
+		r.Candidate.Fields = measureSelectors(candidate, measure)
 		out = append(out, r)
 	}
 	return out, nil
@@ -554,87 +561,4 @@ func wholeLiteral(literal verificationLiteral) EvidenceSelection {
 	s.StartByte = 0
 	s.EndByte = len(literal.Text)
 	return s
-}
-
-var automaticAct = regexp.MustCompile(`(?i)\b(?:ordinanza|ordinance)\s+(?:n\.?\s*)?[0-9]+(?:/[0-9]{4})?`)
-var automaticEdition = regexp.MustCompile(`(?i)\b(?:ordinanza|ordinance)\s+(?:n\.?\s*)?[0-9]+(?:/[0-9]{4})?\s+del\s+([0-9]{2}/[0-9]{2}/[0-9]{4})`)
-
-func measureSelectors(document verificationDocument, m extraction.Measure) map[string]EvidenceSelection {
-	fields := map[string]EvidenceSelection{}
-	values := map[string]string{"subject": m.Subject}
-	if m.Place != nil {
-		values["place"] = *m.Place
-	}
-	for _, evidence := range m.Evidence {
-		if !slices.Contains([]string{"kind", "subject", "place"}, evidence.Field) {
-			continue
-		}
-		for _, literal := range document.Texts {
-			if literal.Selection.ResourceURL != evidence.ResourceURL || evidence.Page != nil && literal.Selection.Page != *evidence.Page {
-				continue
-			}
-			quote := cleanLiteral(evidence.Quote)
-			start := strings.Index(literal.Text, quote)
-			if start < 0 {
-				continue
-			}
-			needle := values[evidence.Field]
-			if evidence.Field == "kind" {
-				for _, word := range strings.Fields(quote) {
-					word = strings.Trim(word, ".,;:!?()\"«»")
-					if normalizedField("kind", word) == m.Kind {
-						needle = word
-						break
-					}
-				}
-			}
-			if needle == "" {
-				continue
-			}
-			offset := strings.Index(quote, needle)
-			if offset < 0 {
-				continue
-			}
-			s := literal.Selection
-			s.StartByte = start + offset
-			s.EndByte = s.StartByte + len(needle)
-			if s.EndByte-s.StartByte > 2000 {
-				continue
-			}
-			fields[evidence.Field] = s
-		}
-	}
-	// Only an explicit act-number/date clause establishes edition. Display and
-	// publication dates, and validity dates elsewhere in the text, are excluded.
-	var identityLiterals []verificationLiteral
-	for _, literal := range document.Texts {
-		owner, ok := fields["subject"]
-		if !ok || owner.ResourceURL != literal.Selection.ResourceURL || owner.Page != literal.Selection.Page || owner.JSONPointer != literal.Selection.JSONPointer {
-			continue
-		}
-		matches := automaticEdition.FindAllStringSubmatchIndex(literal.Text, -1)
-		if len(matches) != 1 {
-			continue
-		}
-		identityLiterals = append(identityLiterals, literal)
-	}
-	if len(identityLiterals) == 1 {
-		literal := identityLiterals[0]
-		match := automaticEdition.FindStringSubmatchIndex(literal.Text)
-		ref := automaticAct.FindStringIndex(literal.Text[match[0]:match[1]])
-		if ref == nil {
-			return fields
-		}
-		s := literal.Selection
-		s.StartByte = match[0] + ref[0]
-		s.EndByte = match[0] + ref[1]
-		fields["reference"] = s
-		s = literal.Selection
-		s.StartByte = match[2]
-		s.EndByte = match[3]
-		if _, err := time.Parse("02/01/2006", literal.Text[s.StartByte:s.EndByte]); err == nil {
-			fields["edition"] = s
-		}
-	}
-	return fields
 }

@@ -59,7 +59,7 @@ func (s *Store) verificationSource(ctx context.Context, sourceID, municipality s
 	return e, nil
 }
 
-func (s *Store) loadVerificationEvidence(ctx context.Context, docs RegionalDocuments, input VerificationEvidence, municipality string, at time.Time) (ChannelEvidence, error) {
+func (s *Store) loadVerificationEvidence(ctx context.Context, docs RegionalDocuments, input VerificationEvidence, municipality string, at time.Time, automaticLocal bool) (ChannelEvidence, error) {
 	e := ChannelEvidence{}
 	if input.SourceID == "" || input.VersionID < 1 || len(input.Fields) > len(verificationFields) {
 		return e, ErrInvalid
@@ -97,6 +97,10 @@ func (s *Store) loadVerificationEvidence(ctx context.Context, docs RegionalDocum
 		}
 	}
 	resourceBytes := map[string][]byte{}
+	normalize := normalizedField
+	if automaticLocal {
+		normalize = measureValue
+	}
 	for name, selection := range input.Fields {
 		if !slices.Contains(verificationFields, name) || selection.Locator == "" || len(selection.Locator) > 500 || selection.StartByte < 0 || selection.EndByte <= selection.StartByte || selection.EndByte-selection.StartByte > 2000 {
 			return e, ErrVerificationEvidence
@@ -144,7 +148,7 @@ func (s *Store) loadVerificationEvidence(ctx context.Context, docs RegionalDocum
 			return e, ErrVerificationEvidence
 		}
 		passage := text[selection.StartByte:selection.EndByte]
-		value := normalizedField(name, passage)
+		value := normalize(name, passage)
 		if value == "" {
 			return e, ErrVerificationEvidence
 		}

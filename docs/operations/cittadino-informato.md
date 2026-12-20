@@ -339,9 +339,35 @@ La stessa regola vale per titoli ripetuti e testi integrali. Una corrispondenza
 indica quale documento verificare. Le citazioni conservano testo e posizioni
 originali. Vedere [CLN-052](../territori/09-toscana/comuni/050004-calcinaia.md#cln-052--abbinamento-degli-avvisi-agli-articoli-comunali).
 
-Il verificatore consulta versioni, estrazioni ordinarie e OCR completo. L'identità dell'atto
-richiede una clausola esplicita numero/data nella stessa evidenza della misura.
-Non usa date di elenco, pubblicazione o visualizzazione come edizioni. I rischi
+Per un articolo individuato, leggere il motivo del controllo comunale in
+`checks`. Un confronto `non_comparable` può dipendere da più passaggi.
+
+| Motivo | Riscontro da verificare |
+| --- | --- |
+| `candidate_required_evidence_incomplete` | Manca una risorsa obbligatoria della piattaforma. |
+| `platform_no_validated_extraction` | La versione non ha un’estrazione completa utilizzabile. Controllare anche la classificazione. |
+| `platform_no_extracted_measure` | L’estrazione della piattaforma è completa e senza misure. |
+| `municipal_no_validated_extraction` | L’articolo del Comune non ha un’estrazione completa utilizzabile. |
+| `municipal_measure_not_matched`, `municipal_measure_ambiguous` | Nessuna misura comunale compatibile o più di una. |
+| `act_reference_missing`, `act_edition_missing` | Riferimento o data dell’atto non dimostrati su entrambi i canali. |
+| `act_reference_different`, `act_edition_different` | I canali indicano atti o edizioni differenti. |
+
+Il confronto seleziona la misura per oggetto e luogo, senza usare l’azione
+per sciogliere un pareggio. Se un solo canale indica il luogo, questo deve
+comparire per intero nell’oggetto. Per usare il luogo come denominazione
+estesa servono la stessa citazione, risorsa e pagina OCR su entrambi i canali.
+Per le citazioni OCR il verificatore risale agli offset del testo conservato.
+Ripetizioni in campi diversi possono sostenere azione e oggetto, ma lasciano
+incerta l’attribuzione di atto e periodo.
+
+L’ordinanza deve riportare numero e data espliciti nello stesso testo
+dell’oggetto. Più ordinanze, una revoca o una data impossibile impediscono
+l’attribuzione. Le date di pubblicazione restano separate. Il confronto
+automatico riconosce l’intervallo locale `dal GG/MM/AAAA al GG/MM/AAAA`
+solo con entrambe le date documentate nella stessa clausola. Non ricava
+orari o scadenze da durate approssimative. Vedere [CLN-053](../territori/09-toscana/comuni/050004-calcinaia.md#cln-053--confronto-delle-misure-locali).
+
+I rischi
 conservano i valori espliciti della piattaforma; emissione, zona e validità CFR
 mancanti impediscono un confronto dichiarato equivalente anche se i colori coincidono.
 

@@ -202,6 +202,14 @@ Task 26.2 SHALL remain open until a bounded development run exercises the acquis
 - **THEN** the worker SHALL select a document only if exactly one article satisfies every signal with a match. Disjoint or tied matches SHALL remain ambiguous regardless of order or recency. No match SHALL remain missing
 - **AND** a unique counterpart SHALL identify material to compare without automatically confirming a measure or changing regional verification
 
+#### Scenario: An article matches but local measures need independent verification
+- **WHEN** a comparison-only request finds a unique municipal article
+- **THEN** the receipt SHALL distinguish incomplete candidate evidence, absent validated extraction, extraction without a candidate measure, absent or ambiguous municipal measure and missing or differing act identity
+- **AND** the worker SHALL match a unique subject independently of action. A one-sided place must occur as whole words in the subject. An expanded subject requires the same explicit wording in both quotations on the same resource and OCR page, including evidence for the place
+- **AND** equivalent OCR apostrophes and closure inflections MAY support comparison while preserving original offsets. Repeated passages MAY support individual fields but SHALL NOT establish an act or period from an ambiguous context
+- **AND** the worker SHALL require an explicit unique ordinance number and valid edition date in the subject literal. Competing ordinances and revocations SHALL prevent automatic attribution. An optional date-only range requires both bounds supported by the same clause, in order, without conflicting or unresolved expressions
+- **AND** diagnostic comparisons SHALL preserve previous receipts, regional verification and public admission rules
+
 #### Scenario: A reviewed platform notice links an external municipal PDF
 - **WHEN** its source revision declares the exact HTTPS origin, canonical directory, referral and collection/retention policy for that linked PDF
 - **THEN** preview and ordinary collection retain the validated PDF with encoded filenames allowed inside the boundary; path escapes, unreviewed origins and redirects outside the boundary remain forbidden and platform copies stay link-only

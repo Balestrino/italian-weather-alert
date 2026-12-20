@@ -54,6 +54,12 @@ dell’avviso e le risorse comuni. Gli elenchi e i rimandi ad altre notizie
 possono ripetere lo stesso titolo. Se più articoli restano compatibili,
 conservare l’ambiguità anche quando uno è più recente.
 
+CLN-053 distingue l’abbinamento dell’articolo dalla verifica della misura.
+Controllare prima completezza e classificazione, poi le estrazioni sui due
+canali. Per le misure compatibili verificare numero e data dell’ordinanza.
+Una citazione ripetuta può documentare la chiusura senza provare l’edizione
+dell’atto. Consultare i [motivi nelle ricevute](../../../operations/cittadino-informato.md#raccolta-e-confronti-continuativi--task-313).
+
 CLN-048 completa il seguito dei sei casi prioritari con PDF. Una verifica
 completa successiva alla preview può ora fornire il PDF obbligatorio omesso,
 se originale, emittente, revisione e data d'elenco coincidono nei perimetri
@@ -267,6 +273,27 @@ attesi revisionati e i casi non eseguiti completati. Un recupero dell'acquisizio
 o un test sintetico positivo non chiude da solo quel report. Vedere CLN-005.
 
 ## Registro delle scoperte
+
+### CLN-053 — Confronto delle misure locali
+
+Il 2026-12-20 in development, sul sito comunale rev. 2 e su Cittadino
+Informato rev. 1, il riesame degli abbinamenti di CLN-052 ha mostrato
+citazioni duplicate tra campi, apostrofi tipografici nei PDF e luoghi
+inclusi nell’oggetto della misura. Una pagina può citare anche un atto
+revocato con una grafia diversa del numero.
+
+Correzione applicata e verificata con esempi sintetici, PostgreSQL isolato
+e ricevute del worker di sviluppo. Le selezioni OCR risalgono ai passaggi
+conservati. Il confronto distingue l’assenza di estrazione dalla mancanza
+di un riferimento certo all’atto. Una data di pubblicazione o una durata
+approssimativa non stabiliscono edizione o scadenza. Vedere il
+[task 40](../../../../openspec/changes/define-toscana-alert-service/tasks.md)
+e il registro privato `semantic-20261220`.
+
+Restano da verificare gli estremi mancanti sui documenti originali e sugli
+eventuali atti espressamente citati. La concordanza su azione e oggetto
+lascia aperta la conferma della misura quando manca l’identità dell’atto.
+Lo stato delle fonti resta nel [registro di copertura](../../../coverage.md).
 
 ### CLN-052 — Abbinamento degli avvisi agli articoli comunali
 

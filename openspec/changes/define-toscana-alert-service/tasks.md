@@ -1009,3 +1009,14 @@ remain a separate limitation. See CLN-051 and private record `primary-20261220`.
 selection and unresolved cases. Earlier receipts were preserved. Article
 selection alone does not establish a comparable act or period. See CLN-052
 and private record `matching-20261220`.
+
+## 40. Compare local measures on matched articles — 20 December 2026
+
+- [x] 40.1 Distinguish incomplete evidence, missing extraction, empty results and unresolved municipal measures in diagnostic receipts.
+- [x] 40.2 Resolve OCR offsets and explicit places, preserve opposite actions and reject ambiguous acts and unsupported periods. Keep comparison-only and CFR boundaries intact.
+- [x] 40.3 Test synthetic success, conflicts, repeated passages, competing acts and unresolved dates. Check the development worker, previous receipts and collection settings.
+
+**40 verified — 20 December 2026.** The Go suite and targeted PostgreSQL tests
+with the race detector passed. Development receipts preserve both sources’
+supported action and subject where available. Missing act identity still
+prevents confirmation. See CLN-053 and private record `semantic-20261220`.

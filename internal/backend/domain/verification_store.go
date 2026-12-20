@@ -37,7 +37,8 @@ func (s *Store) VerifyMultiSource(ctx context.Context, docs RegionalDocuments, r
 		return out, err
 	}
 	defer unlock()
-	candidate, err := s.loadVerificationEvidence(ctx, docs, request.Candidate, request.MunicipalityISTAT, at)
+	automaticLocal := request.ComparisonOnly && request.Kind == "local_measure"
+	candidate, err := s.loadVerificationEvidence(ctx, docs, request.Candidate, request.MunicipalityISTAT, at, automaticLocal)
 	if err != nil {
 		return out, err
 	}
@@ -79,7 +80,7 @@ func (s *Store) VerifyMultiSource(ctx context.Context, docs RegionalDocuments, r
 		case "not_applicable":
 			check.Outcome = "not_applicable"
 		case "available":
-			check.ChannelEvidence, err = s.loadVerificationEvidence(ctx, docs, input.VerificationEvidence, request.MunicipalityISTAT, at)
+			check.ChannelEvidence, err = s.loadVerificationEvidence(ctx, docs, input.VerificationEvidence, request.MunicipalityISTAT, at, automaticLocal)
 			if err != nil {
 				if !errors.Is(err, documents.ErrStorage) && !errors.Is(err, pgx.ErrNoRows) {
 					return out, err
@@ -192,6 +193,14 @@ func (s *Store) VerifyMultiSource(ctx context.Context, docs RegionalDocuments, r
 					}
 					check.ComparedFields = append(check.ComparedFields, result)
 				}
+			}
+		}
+		if automaticLocal && candidate.Role == "platform" &&
+			check.Reason == "identity_or_edition_or_validity_not_established" && check.Outcome == "non_comparable" {
+			if !candidate.Complete {
+				check.Reason = "candidate_required_evidence_incomplete"
+			} else {
+				check.Reason = measureComparisonReason(primary.Reason, candidate, primary.ChannelEvidence)
 			}
 		}
 		checks[role] = check
